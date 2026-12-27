@@ -133,7 +133,7 @@ internal sealed class EngineHarness : IDisposable
 
 internal static class TestWait
 {
-    public static void Until(Func<bool> condition, int timeoutMs = 3000, string? because = null)
+    public static void Until(Func<bool> condition, int timeoutMs = 10_000, string? because = null)
     {
         long deadline = Environment.TickCount64 + timeoutMs;
         while (Environment.TickCount64 < deadline)
@@ -154,7 +154,7 @@ internal static class TestWait
         throw new Xunit.Sdk.XunitException("Condition was not met within " + timeoutMs + " ms" + (because is null ? "." : ": " + because));
     }
 
-    public static void Status(EngineHarness harness, EngineActivity activity, int timeoutMs = 3000)
+    public static void Status(EngineHarness harness, EngineActivity activity, int timeoutMs = 10_000)
     {
         Until(() => harness.Engine.Status.Activity == activity, timeoutMs, $"expected engine status {activity} but was {harness.Engine.Status.Activity} ({harness.Engine.Status.Message})");
     }

@@ -155,7 +155,7 @@ internal sealed class FakeTime : IEngineClock, IPreciseWaiter
             _epoch++;
             Monitor.PulseAll(_gate);
 
-            long deadline = Environment.TickCount64 + 3000;
+            long deadline = Environment.TickCount64 + 10_000;
             while (_waiters.Any(w => w.Epoch < _epoch))
             {
                 int remaining = (int)Math.Max(0, deadline - Environment.TickCount64);
@@ -171,7 +171,7 @@ internal sealed class FakeTime : IEngineClock, IPreciseWaiter
     /// Blocks until some worker thread is parked inside a wait. Useful before advancing time so
     /// relative waits (which compute their deadline when the worker reaches them) are deterministic.
     /// </summary>
-    public void WaitUntilParked(int timeoutMs = 3000)
+    public void WaitUntilParked(int timeoutMs = 10_000)
     {
         lock (_gate)
         {

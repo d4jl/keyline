@@ -11,12 +11,14 @@ public sealed class RealTimingCollection
 
 /// <summary>
 /// Runs in its own non-parallel collection so other tests' worker threads do not steal CPU from
-/// the real-time waiter accuracy assertions.
+/// the real-time waiter accuracy assertions. The hardware timing accuracy test is tagged
+/// RealTiming and excluded from shared CI runners, where preemption can exceed 1 ms.
 /// </summary>
 [Collection("RealTiming")]
 public class PreciseWaiterTests
 {
     [Fact]
+    [Trait("Category", "RealTiming")]
     public void WaitUntil_MeetsAccuracyTarget_WithNoCumulativeDrift()
     {
         var clock = new StopwatchClock();

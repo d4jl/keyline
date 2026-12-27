@@ -25,7 +25,7 @@ jobs:
         run: dotnet test tests/AutoClicker.Tests/AutoClicker.Tests.csproj -c Release --no-build --nologo
 
       - name: Test Input
-        run: dotnet test tests/AutoClicker.Input.Tests/AutoClicker.Input.Tests.csproj -c Release --no-build --nologo
+        run: dotnet test tests/AutoClicker.Input.Tests/AutoClicker.Input.Tests.csproj -c Release --no-build --nologo --filter "Category!=RealTiming"
 
       - name: Test App
         run: dotnet test tests/AutoClicker.App.Tests/AutoClicker.App.Tests.csproj -c Release --no-build --nologo

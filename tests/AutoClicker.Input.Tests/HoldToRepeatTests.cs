@@ -301,6 +301,7 @@ public class HoldToRepeatTests
         TestWait.Until(() => h.Injector.Count(FakeInputKind.KeyDown) == 1);
         h.Time.AdvanceToMs(40);
         TestWait.Until(() => h.Injector.Count(FakeInputKind.KeyUp) == 1); // up at 40 ms, fake time then jumps to 290 ms
+        h.Time.WaitUntilParked(); // wait for the worker to schedule the next tick at 300 ms
 
         // Next tick is 300 ms; ticks at 100/200 are skipped.
         h.Time.AdvanceToMs(299);

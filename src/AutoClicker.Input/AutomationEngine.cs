@@ -1977,6 +1977,8 @@ public sealed class AutomationEngine : IAutomationEngine
             {
                 int vk = cfg.KeyCode;
                 int scan = cfg.KeyScanCode;
+                // Anchor the hold deadline before injection so slow injection cannot extend the scheduled hold.
+                long holdDeadline = _clock.GetTimestamp() + ClockMath.MsToTicks(holdMs, freq);
                 _injector.KeyDown(vk, scan);
                 lock (_gate)
                 {
@@ -1988,7 +1990,7 @@ public sealed class AutomationEngine : IAutomationEngine
                 {
                     if (holdMs > 0)
                     {
-                        holdCompleted = _waiter.WaitFor(holdMs, ct);
+                        holdCompleted = _waiter.WaitUntil(holdDeadline, ct);
                     }
                 }
                 finally
@@ -2010,6 +2012,8 @@ public sealed class AutomationEngine : IAutomationEngine
                 ? new CursorPoint(cfg.FixedX, cfg.FixedY)
                 : _injector.GetCursorPosition();
 
+            // Anchor the hold deadline before injection so slow injection cannot extend the scheduled hold.
+            long mouseHoldDeadline = _clock.GetTimestamp() + ClockMath.MsToTicks(holdMs, freq);
             _injector.MouseMoveAbsolute(position.X, position.Y);
             _injector.MouseButtonDown(button);
             lock (_gate)
@@ -2022,7 +2026,7 @@ public sealed class AutomationEngine : IAutomationEngine
             {
                 if (holdMs > 0)
                 {
-                    mouseHoldCompleted = _waiter.WaitFor(holdMs, ct);
+                    mouseHoldCompleted = _waiter.WaitUntil(mouseHoldDeadline, ct);
                 }
             }
             finally

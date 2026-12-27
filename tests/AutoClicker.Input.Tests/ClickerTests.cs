@@ -384,20 +384,24 @@ public class ClickerTests
 
         Assert.True(h.Engine.StartClicker());
         TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseUp) == 1); // t=0 click, now virtual 250 ms
+        h.Time.WaitUntilParked();
 
         // Next valid tick is 300 ms; 100/200 ms ticks are skipped and nothing fires at 299 ms.
         h.Time.AdvanceToMs(299);
         Assert.Equal(1, h.Injector.Count(FakeInputKind.MouseDown));
 
         h.Time.AdvanceToMs(300);
-        TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseDown) == 2); // now virtual 550 ms
-        Assert.Equal(2, h.Injector.Count(FakeInputKind.MouseUp));
+        TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseDown) == 2);
+        TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseUp) == 2); // now virtual 550 ms
+        h.Time.WaitUntilParked();
 
         // Next valid tick is 600 ms.
         h.Time.AdvanceToMs(599);
         Assert.Equal(2, h.Injector.Count(FakeInputKind.MouseDown));
         h.Time.AdvanceToMs(600);
         TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseDown) == 3); // now virtual 850 ms
+        TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseUp) == 3);
+        h.Time.WaitUntilParked();
 
         h.Engine.StopClicker();
         Assert.Equal(EngineActivity.Idle, h.Engine.Status.Activity);
@@ -434,6 +438,7 @@ public class ClickerTests
         Assert.True(h.Engine.StartClicker());
         TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseDown) >= 1); // click at 0 ms, then clock advances to 100 ms
         TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseDown) >= 2); // click at exactly 100 ms (not skipped)
+        TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseUp) >= 2); // clock has advanced to 200 ms
         h.Time.AdvanceToMs(200);
         TestWait.Until(() => h.Injector.Count(FakeInputKind.MouseDown) == 3);
         TestWait.Status(h, EngineActivity.Idle);
