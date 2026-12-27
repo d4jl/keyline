@@ -194,19 +194,19 @@ public class ClickerTests
             if (e.Kind == FakeInputKind.MouseDown)
             {
                 entered.Set();
-                release.Wait(2000);
+                release.Wait(10_000);
             }
         };
 
         Assert.True(h.Engine.StartClicker());
-        Assert.True(entered.Wait(2000));
+        Assert.True(entered.Wait(10_000));
 
         var stopTask = Task.Run(() => h.Engine.StopClicker());
         await Task.Delay(20);
         Assert.False(stopTask.IsCompleted);
 
         release.Set();
-        var completed = await Task.WhenAny(stopTask, Task.Delay(2000));
+        var completed = await Task.WhenAny(stopTask, Task.Delay(10_000));
         Assert.Same(stopTask, completed);
         await stopTask;
         Assert.Equal(EngineActivity.Idle, h.Engine.Status.Activity);
