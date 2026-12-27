@@ -155,25 +155,6 @@ THIRD-PARTY-NOTICES.md      Third-party libraries and bundled font licenses
 
 The engine is independent of the UI: click scheduling and macro playback run on worker threads with monotonic absolute deadlines, while status snapshots are throttled so repainting never affects input timing. Theme tokens and reusable styles live in `src/AutoClicker.App/Themes/`.
 
-## Testing
-
-```powershell
-./scripts/build.ps1
-```
-
-Automated tests cover Core (profiles, validation, recording conversion and live snapshots, encrypted persistence, 7-day retention, history, profile bundles), Input (hotkey matching, workspace routing, clicker scheduling, hold/hold-to-run, macro playback, speed, pause/resume, recording and progress, errors), and App UI logic (HUD placement, preferences, clicker/macro view-model commands, and XAML resource initialization) using fake input/hook/waiter/engine implementations — they never send real clicks or keystrokes.
-
 ## Security
 
 Please report security issues privately using GitHub Security Advisories — see [SECURITY.md](SECURITY.md) for details.
-
-## Known limitations
-
-- Macros support keys, mouse buttons, wheel, waits, explicit key/button down/up holds, and fixed-coordinate mouse clicks. Mouse-movement recording and window-relative coordinates are not included yet.
-- Pausing completes any press in progress before showing Paused, so no key or button is left held. A macro paused between an explicit Key down and its Key up keeps that key held until resumed or stopped (use Stop/Stop All to release immediately).
-- Releasing during a Hold-to-run pass lets the current pass finish before stopping. Use `F8`, **Stop All**, or `Pause` to abort immediately.
-- Hold-to-click, primary action, and per-macro triggers are hotkey behaviors; on-screen Start/Play buttons, the tray command, and command palette actions execute their explicit action.
-- Switching tabs while automation is active stops it; recording blocks tab switching until stopped.
-- Recording capture sees only real physical input. Windows blocks synthetic input to elevated windows, and injected/test input is ignored by the recorder.
-- Undo last during recording removes the most recent completed wheel event or press pair; it refuses while a captured key/button is still held or if the captured stream began before recording started.
-- Portable builds are signed only when a code-signing certificate is supplied to `publish.ps1`; otherwise Windows SmartScreen may show a warning.
