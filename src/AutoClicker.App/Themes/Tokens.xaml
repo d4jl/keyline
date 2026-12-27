@@ -1,0 +1,44 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- Typography: bundled Inter (UI) + JetBrains Mono (labels, keys, metrics, logs). -->
+    <FontFamily x:Key="App.FontFamily">pack://application:,,,/Keyline;component/Assets/Fonts/#Inter</FontFamily>
+    <FontFamily x:Key="App.FontFamily.Display">pack://application:,,,/Keyline;component/Assets/Fonts/#Inter</FontFamily>
+    <FontFamily x:Key="App.FontFamily.Mono">pack://application:,,,/Keyline;component/Assets/Fonts/#JetBrains Mono</FontFamily>
+
+    <sys:Double x:Key="App.FontSize.Micro">10.5</sys:Double>
+    <sys:Double x:Key="App.FontSize.Caption">12</sys:Double>
+    <sys:Double x:Key="App.FontSize.Small">12.5</sys:Double>
+    <sys:Double x:Key="App.FontSize.Body">13.5</sys:Double>
+    <sys:Double x:Key="App.FontSize.Subtitle">15</sys:Double>
+    <sys:Double x:Key="App.FontSize.Title">22</sys:Double>
+    <sys:Double x:Key="App.FontSize.Metric">44</sys:Double>
+
+    <sys:Double x:Key="App.FontSize.Mono">11.5</sys:Double>
+    <sys:Double x:Key="App.FontSize.MonoSmall">10.5</sys:Double>
+    <sys:Double x:Key="App.FontSize.MonoValue">12.5</sys:Double>
+    <sys:Double x:Key="App.FontSize.MonoMetric">30</sys:Double>
+
+    <!-- Radii: control 6, panel 8, chip 4, pill 10, inner 5 -->
+    <CornerRadius x:Key="App.Radius.Control">6</CornerRadius>
+    <CornerRadius x:Key="App.Radius.Card">8</CornerRadius>
+    <CornerRadius x:Key="App.Radius.Panel">8</CornerRadius>
+    <CornerRadius x:Key="App.Radius.Chip">4</CornerRadius>
+    <CornerRadius x:Key="App.Radius.Pill">10</CornerRadius>
+    <CornerRadius x:Key="App.Radius.Inner">5</CornerRadius>
+
+    <!-- Motion (100-160 ms ease-out) -->
+    <Duration x:Key="App.Motion.Fast">0:0:0.10</Duration>
+    <Duration x:Key="App.Motion.Normal">0:0:0.15</Duration>
+    <Duration x:Key="App.Motion.Slow">0:0:0.16</Duration>
+
+    <!-- Fixed metrics -->
+    <sys:Double x:Key="App.ControlHeight">32</sys:Double>
+    <sys:Double x:Key="App.ControlHeightSmall">28</sys:Double>
+    <sys:Double x:Key="App.TabBarHeight">40</sys:Double>
+    <sys:Double x:Key="App.StatusBarHeight">28</sys:Double>
+
+    <!-- Floating surfaces only (palette, dropdown, toast, HUD, dialogs) -->
+    <DropShadowEffect x:Key="App.Shadow.Floating" BlurRadius="22" ShadowDepth="6" Direction="270" Opacity="0.28" Color="#000000" />
+</ResourceDictionary>

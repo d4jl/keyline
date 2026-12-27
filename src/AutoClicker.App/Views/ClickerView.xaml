@@ -1,0 +1,667 @@
+<UserControl x:Class="AutoClicker.App.Views.ClickerView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AutoClicker.App.Controls"
+             xmlns:ctl="clr-namespace:AutoClicker.App.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             PreviewKeyDown="ClickerView_PreviewKeyDown"
+             AutomationProperties.Name="Auto Clicker">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Compact condensed live strip (below 900 DIP) -->
+        <Border x:Name="CompactStrip"
+                Grid.Row="0"
+                Style="{StaticResource App.Pane}"
+                Margin="12,10,12,0"
+                Padding="12,8"
+                Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center">
+                        <Ellipse.Style>
+                            <Style TargetType="Ellipse">
+                                <Setter Property="Fill" Value="{DynamicResource App.Idle}" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding StripKind}" Value="Running">
+                                        <Setter Property="Fill" Value="{DynamicResource App.Running}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StripKind}" Value="Countdown">
+                                        <Setter Property="Fill" Value="{DynamicResource App.Warning}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding StripKind}" Value="Error">
+                                        <Setter Property="Fill" Value="{DynamicResource App.Danger}" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding StripText}" Style="{StaticResource App.Text.BodyStrong}" FontSize="13" Margin="7,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Margin="12,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource App.Text.Mono}" FontSize="11.5">
+                    <Run Text="{Binding ClickCountText, Mode=OneWay}" Foreground="{DynamicResource App.TextPrimary}" FontWeight="SemiBold" />
+                    <Run Text=" clicks · " />
+                    <Run Text="{Binding ElapsedText, Mode=OneWay}" Foreground="{DynamicResource App.TextPrimary}" FontWeight="SemiBold" />
+                </TextBlock>
+                <Button Grid.Column="2"
+                        Style="{StaticResource App.Button.StartStop}"
+                        Height="34"
+                        MinWidth="0"
+                        Padding="10,0"
+                        Command="{Binding ToggleCommand}"
+                        IsEnabled="{Binding StartButtonEnabled}"
+                        AutomationProperties.Name="Start or stop auto clicker">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="{Binding PrimaryButtonGlyph}" FontSize="14" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding PrimaryButtonText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        <Border Background="{DynamicResource App.OnAccentChipBackground}" CornerRadius="4" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding HotkeyChipText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </Border>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Two-pane workspace (>= 900) or single scrolling column (< 900) -->
+        <Grid x:Name="Workspace" Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition x:Name="ColConfig" Width="58*" />
+                <ColumnDefinition x:Name="ColGap" Width="12" />
+                <ColumnDefinition x:Name="ColMonitor" Width="42*" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer x:Name="ConfigScroll" Grid.Column="0" Style="{StaticResource App.ScrollViewer}" Margin="16,14,0,16">
+                <Border x:Name="ConfigPane" Style="{StaticResource App.Pane}">
+                    <StackPanel>
+                        <Border Padding="16,11,16,9">
+                            <TextBlock Text="CONFIGURATION" Style="{StaticResource App.Text.Micro}" />
+                        </Border>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- Validation summary -->
+                        <Border Style="{StaticResource App.Callout.Danger}" Margin="14,10,14,0" Visibility="{Binding HasValidationError, Converter={StaticResource BoolToVis}}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ui:SymbolIcon Symbol="Warning20" FontSize="15" Foreground="{DynamicResource App.Danger}" VerticalAlignment="Top" />
+                                <TextBlock Grid.Column="1" Text="{Binding ValidationSummary}" Style="{StaticResource App.Text.Error}" Foreground="{DynamicResource App.Danger}" Margin="8,0,0,0" />
+                            </Grid>
+                        </Border>
+
+                        <!-- INTERVAL -->
+                        <StackPanel Margin="16,12,16,12">
+                            <TextBlock Text="INTERVAL" Style="{StaticResource App.Text.Micro}" />
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <UniformGrid Grid.Column="0" Rows="1" Columns="4" Margin="0,0,14,0">
+                                    <StackPanel Margin="0,0,6,0">
+                                        <TextBox Text="{Binding HoursText, UpdateSourceTrigger=PropertyChanged}"
+                                                 ctl:NumericInput.IsNumeric="True"
+                                                 ctl:Field.HasError="{Binding HasIntervalError}"
+                                                 TextAlignment="Center"
+                                                 MaxLength="2"
+                                                 AutomationProperties.Name="Interval hours" />
+                                        <TextBlock Text="HRS" Style="{StaticResource App.Text.Micro}" FontSize="9.5" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,6,0">
+                                        <TextBox Text="{Binding MinutesText, UpdateSourceTrigger=PropertyChanged}"
+                                                 ctl:NumericInput.IsNumeric="True"
+                                                 ctl:Field.HasError="{Binding HasIntervalError}"
+                                                 TextAlignment="Center"
+                                                 MaxLength="2"
+                                                 AutomationProperties.Name="Interval minutes" />
+                                        <TextBlock Text="MIN" Style="{StaticResource App.Text.Micro}" FontSize="9.5" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,0,6,0">
+                                        <TextBox Text="{Binding SecondsText, UpdateSourceTrigger=PropertyChanged}"
+                                                 ctl:NumericInput.IsNumeric="True"
+                                                 ctl:Field.HasError="{Binding HasIntervalError}"
+                                                 TextAlignment="Center"
+                                                 MaxLength="2"
+                                                 AutomationProperties.Name="Interval seconds" />
+                                        <TextBlock Text="SEC" Style="{StaticResource App.Text.Micro}" FontSize="9.5" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                    <StackPanel>
+                                        <TextBox Text="{Binding MillisText, UpdateSourceTrigger=PropertyChanged}"
+                                                 ctl:NumericInput.IsNumeric="True"
+                                                 ctl:Field.HasError="{Binding HasIntervalError}"
+                                                 TextAlignment="Center"
+                                                 MaxLength="3"
+                                                 AutomationProperties.Name="Interval milliseconds" />
+                                        <TextBlock Text="MS" Style="{StaticResource App.Text.Micro}" FontSize="9.5" HorizontalAlignment="Center" Margin="0,4,0,0" />
+                                    </StackPanel>
+                                </UniformGrid>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" MinWidth="84">
+                                    <TextBlock Text="CPS" Style="{StaticResource App.Text.Micro}" HorizontalAlignment="Right" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <TextBlock Text="{Binding CpsText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="19" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <TextBlock Text=" CPS" Style="{StaticResource App.Text.Mono}" VerticalAlignment="Bottom" Margin="0,0,0,3" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                            <TextBlock Text="{Binding IntervalError}" Style="{StaticResource App.Text.Error}" Margin="0,7,0,0" Visibility="{Binding IntervalError, Converter={StaticResource NullToVis}}" />
+                            <TextBlock Text="{Binding IntervalWarning}" Style="{StaticResource App.Text.Warning}" Margin="0,6,0,0" Visibility="{Binding IntervalWarning, Converter={StaticResource NullToVis}}" />
+                        </StackPanel>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- CLICK / KEY PRESSER -->
+                        <StackPanel Margin="16,12,16,12">
+                            <TextBlock Text="TARGET" Style="{StaticResource App.Text.Micro}" />
+                            <Border Style="{StaticResource App.SegmentContainer}" Margin="0,8,0,0">
+                                <UniformGrid Rows="1" Columns="2">
+                                    <RadioButton Style="{StaticResource App.Segment}" Content="Mouse clicker" GroupName="ClickerTarget" IsChecked="{Binding IsMouseTarget, Mode=TwoWay}" AutomationProperties.Name="Mouse clicker target" />
+                                    <RadioButton Style="{StaticResource App.Segment}" Content="Keyboard presser" GroupName="ClickerTarget" IsChecked="{Binding IsKeyTarget, Mode=TwoWay}" AutomationProperties.Name="Keyboard presser target" />
+                                </UniformGrid>
+                            </Border>
+
+                            <StackPanel Visibility="{Binding IsMouseTarget, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Mouse button" Style="{StaticResource App.Text.FieldLabel}" Margin="0,10,0,5" />
+                                <Border Style="{StaticResource App.SegmentContainer}">
+                                    <UniformGrid Rows="1" Columns="5">
+                                        <RadioButton Style="{StaticResource App.Segment}" Content="Left" GroupName="MouseButton" IsChecked="{Binding IsLeft, Mode=TwoWay}" AutomationProperties.Name="Left mouse button" />
+                                        <RadioButton Style="{StaticResource App.Segment}" Content="Right" GroupName="MouseButton" IsChecked="{Binding IsRight, Mode=TwoWay}" AutomationProperties.Name="Right mouse button" />
+                                        <RadioButton Style="{StaticResource App.Segment}" Content="Middle" GroupName="MouseButton" IsChecked="{Binding IsMiddle, Mode=TwoWay}" AutomationProperties.Name="Middle mouse button" />
+                                        <RadioButton Style="{StaticResource App.Segment}" Content="X1" GroupName="MouseButton" IsChecked="{Binding IsX1, Mode=TwoWay}" AutomationProperties.Name="X1 mouse button" />
+                                        <RadioButton Style="{StaticResource App.Segment}" Content="X2" GroupName="MouseButton" IsChecked="{Binding IsX2, Mode=TwoWay}" AutomationProperties.Name="X2 mouse button" />
+                                    </UniformGrid>
+                                </Border>
+
+                                <TextBlock Text="Click type" Style="{StaticResource App.Text.FieldLabel}" Margin="0,10,0,5" />
+                                <Border Style="{StaticResource App.SegmentContainer}">
+                                    <UniformGrid Rows="1" Columns="3">
+                                        <RadioButton Style="{StaticResource App.Segment}" Content="Single" GroupName="ClickType" IsChecked="{Binding IsSingle, Mode=TwoWay}" AutomationProperties.Name="Single click" />
+                                        <RadioButton Style="{StaticResource App.Segment}" Content="Double" GroupName="ClickType" IsChecked="{Binding IsDouble, Mode=TwoWay}" AutomationProperties.Name="Double click" />
+                                        <RadioButton Style="{StaticResource App.Segment}" Content="Triple" GroupName="ClickType" IsChecked="{Binding IsTriple, Mode=TwoWay}" AutomationProperties.Name="Triple click" />
+                                    </UniformGrid>
+                                </Border>
+                            </StackPanel>
+
+                            <StackPanel Visibility="{Binding IsKeyTarget, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Key to press" Style="{StaticResource App.Text.FieldLabel}" Margin="0,10,0,5" />
+                                <Button Style="{StaticResource App.Button.Secondary}"
+                                        Height="32"
+                                        MinWidth="120"
+                                        HorizontalAlignment="Left"
+                                        Padding="10,0"
+                                        FontFamily="{StaticResource App.FontFamily.Mono}"
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Content="{Binding KeyFieldText}"
+                                        Click="ClickerKeyField_Click"
+                                        ToolTip="Click, then press the key to repeat (Esc cancels; Shift/Ctrl/Alt are allowed)"
+                                        AutomationProperties.Name="Click to capture key presser key" />
+                            </StackPanel>
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="12" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="BUTTON HOLD (MS)" Style="{StaticResource App.Text.Micro}" />
+                                    <TextBox Margin="0,5,0,0"
+                                             Text="{Binding HoldMsText, UpdateSourceTrigger=PropertyChanged}"
+                                             ctl:NumericInput.IsNumeric="True"
+                                             ctl:NumericInput.AllowDecimal="True"
+                                             ctl:Field.HasError="{Binding HasHoldMsError}"
+                                             MaxLength="7"
+                                             AutomationProperties.Name="Button hold in milliseconds"
+                                             ToolTip="0 = instant tap; otherwise hold duration." />
+                                    <TextBlock Text="{Binding HoldMsError}" Style="{StaticResource App.Text.Error}" Margin="0,4,0,0" Visibility="{Binding HoldMsError, Converter={StaticResource NullToVis}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Visibility="{Binding IsMouseTarget, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="MULTI-CLICK GAP (MS)" Style="{StaticResource App.Text.Micro}" />
+                                    <TextBox Margin="0,5,0,0"
+                                             Text="{Binding MultiClickGapText, UpdateSourceTrigger=PropertyChanged}"
+                                             ctl:NumericInput.IsNumeric="True"
+                                             ctl:NumericInput.AllowDecimal="True"
+                                             ctl:Field.HasError="{Binding HasMultiClickGapError}"
+                                             MaxLength="6"
+                                             AutomationProperties.Name="Multi-click gap in milliseconds"
+                                             ToolTip="Gap for double/triple clicks." />
+                                    <TextBlock Text="{Binding MultiClickGapError}" Style="{StaticResource App.Text.Error}" Margin="0,4,0,0" Visibility="{Binding MultiClickGapError, Converter={StaticResource NullToVis}}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- REPEAT -->
+                        <StackPanel Margin="16,12,16,12">
+                            <TextBlock Text="REPEAT" Style="{StaticResource App.Text.Micro}" />
+                            <Border Style="{StaticResource App.SegmentContainer}" Margin="0,8,0,0">
+                                <UniformGrid Rows="1" Columns="3">
+                                    <RadioButton Style="{StaticResource App.Segment}" Content="Until stopped" GroupName="RepeatMode" IsChecked="{Binding IsRepeatUntilStopped, Mode=TwoWay}" AutomationProperties.Name="Repeat until stopped" />
+                                    <RadioButton Style="{StaticResource App.Segment}" Content="After N clicks" GroupName="RepeatMode" IsChecked="{Binding IsRepeatCount, Mode=TwoWay}" AutomationProperties.Name="Repeat after a number of clicks" />
+                                    <RadioButton Style="{StaticResource App.Segment}" Content="After duration" GroupName="RepeatMode" IsChecked="{Binding IsRepeatDuration, Mode=TwoWay}" AutomationProperties.Name="Repeat after a duration" />
+                                </UniformGrid>
+                            </Border>
+
+                            <StackPanel Margin="0,10,0,0" Visibility="{Binding IsRepeatCount, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Stop after" Style="{StaticResource App.Text.Body}" VerticalAlignment="Center" />
+                                    <TextBox Width="92"
+                                             Margin="8,0,8,0"
+                                             Text="{Binding RepeatCountText, UpdateSourceTrigger=PropertyChanged}"
+                                             ctl:NumericInput.IsNumeric="True"
+                                             ctl:Field.HasError="{Binding HasRepeatCountError}"
+                                             TextAlignment="Center"
+                                             MaxLength="7"
+                                             AutomationProperties.Name="Number of clicks" />
+                                    <TextBlock Text="clicks" Style="{StaticResource App.Text.Body}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding RepeatCountError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding RepeatCountError, Converter={StaticResource NullToVis}}" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,10,0,0" Visibility="{Binding IsRepeatDuration, Converter={StaticResource BoolToVis}}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="Stop after" Style="{StaticResource App.Text.Body}" VerticalAlignment="Center" />
+                                    <TextBox Width="92"
+                                             Margin="8,0,8,0"
+                                             Text="{Binding RepeatDurationText, UpdateSourceTrigger=PropertyChanged}"
+                                             ctl:NumericInput.IsNumeric="True"
+                                             ctl:NumericInput.AllowDecimal="True"
+                                             ctl:Field.HasError="{Binding HasRepeatDurationError}"
+                                             TextAlignment="Center"
+                                             MaxLength="9"
+                                             AutomationProperties.Name="Duration in seconds" />
+                                    <TextBlock Text="seconds" Style="{StaticResource App.Text.Body}" VerticalAlignment="Center" />
+                                </StackPanel>
+                                <TextBlock Text="{Binding RepeatDurationError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding RepeatDurationError, Converter={StaticResource NullToVis}}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- POSITION -->
+                        <StackPanel Margin="16,12,16,12" Visibility="{Binding IsMouseTarget, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Text="POSITION" Style="{StaticResource App.Text.Micro}" />
+                            <Border Style="{StaticResource App.SegmentContainer}" Margin="0,8,0,0">
+                                <UniformGrid Rows="1" Columns="2">
+                                    <RadioButton Style="{StaticResource App.Segment}" GroupName="PositionMode" IsChecked="{Binding IsFollowCursor, Mode=TwoWay}" AutomationProperties.Name="Follow the cursor">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Cursor20" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBlock Text="Follow cursor" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                    <RadioButton Style="{StaticResource App.Segment}" GroupName="PositionMode" IsChecked="{Binding IsFixedPoint, Mode=TwoWay}" AutomationProperties.Name="Click a fixed point">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Location20" FontSize="14" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                            <TextBlock Text="Fixed point" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </RadioButton>
+                                </UniformGrid>
+                            </Border>
+
+                            <Border Style="{StaticResource App.Inset}" Margin="0,10,0,0" Visibility="{Binding IsFixedPoint, Converter={StaticResource BoolToVis}}">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <StackPanel MinWidth="42">
+                                                <TextBlock Text="X" Style="{StaticResource App.Text.Micro}" />
+                                                <TextBlock Text="{Binding FixedXText}" Style="{StaticResource App.Text.MonoValue}" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                            <StackPanel MinWidth="42" Margin="12,0,0,0">
+                                                <TextBlock Text="Y" Style="{StaticResource App.Text.Micro}" />
+                                                <TextBlock Text="{Binding FixedYText}" Style="{StaticResource App.Text.MonoValue}" FontWeight="SemiBold" />
+                                            </StackPanel>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                            <Button Style="{StaticResource App.Button.Secondary}"
+                                                    Height="28"
+                                                    Padding="9,0"
+                                                    FontSize="12"
+                                                    Click="ClickerPickPoint_Click"
+                                                    ToolTip="Pick a point on screen"
+                                                    AutomationProperties.Name="Pick fixed point on screen">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <ui:SymbolIcon Symbol="Location20" FontSize="13" VerticalAlignment="Center" />
+                                                    <TextBlock Text="Pick on screen" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                                </StackPanel>
+                                            </Button>
+                                            <Button Style="{StaticResource App.Button.Ghost}"
+                                                    Height="28"
+                                                    Padding="8,0"
+                                                    FontSize="12"
+                                                    Margin="4,0,0,0"
+                                                    Command="{Binding UseCurrentCursorCommand}"
+                                                    ToolTip="Use current cursor position"
+                                                    AutomationProperties.Name="Use current cursor position">
+                                                <TextBlock Text="Use cursor" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </Button>
+                                            <Border Style="{StaticResource App.Keycap}" Margin="6,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding CaptureHotkeyText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" />
+                                            </Border>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{Binding FixedPointError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding FixedPointError, Converter={StaticResource NullToVis}}" />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- ACTIVATION & TIMING -->
+                        <StackPanel Margin="16,12,16,12">
+                            <TextBlock Text="ACTIVATION &amp; TIMING" Style="{StaticResource App.Text.Micro}" />
+                            <TextBlock Text="Activation" Style="{StaticResource App.Text.FieldLabel}" Margin="0,8,0,5" />
+                            <Border Style="{StaticResource App.SegmentContainer}">
+                                <UniformGrid Rows="1" Columns="2">
+                                    <RadioButton Style="{StaticResource App.Segment}" Content="Toggle" GroupName="ActivationMode" IsChecked="{Binding IsActivationToggle, Mode=TwoWay}" AutomationProperties.Name="Toggle activation" />
+                                    <RadioButton Style="{StaticResource App.Segment}" Content="Hold" GroupName="ActivationMode" IsChecked="{Binding IsActivationHold, Mode=TwoWay}" AutomationProperties.Name="Hold activation" />
+                                </UniformGrid>
+                            </Border>
+                            <TextBlock Text="{Binding HoldHintText}" Style="{StaticResource App.Text.Warning}" Margin="0,7,0,0" Visibility="{Binding ShowHoldHint, Converter={StaticResource BoolToVis}}" />
+
+                            <Grid Margin="0,10,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock Text="START DELAY (S)" Style="{StaticResource App.Text.Micro}" />
+                                    <TextBox Width="84"
+                                             HorizontalAlignment="Left"
+                                             Margin="0,5,0,0"
+                                             Text="{Binding StartDelayText, UpdateSourceTrigger=PropertyChanged}"
+                                             ctl:NumericInput.IsNumeric="True"
+                                             ctl:Field.HasError="{Binding HasStartDelayError}"
+                                             TextAlignment="Center"
+                                             MaxLength="4"
+                                             AutomationProperties.Name="Start delay in seconds" />
+                                    <TextBlock Text="{Binding StartDelayError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding StartDelayError, Converter={StaticResource NullToVis}}" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Top">
+                                    <TextBlock Text="PRIMARY ACTION HOTKEY" Style="{StaticResource App.Text.Micro}" HorizontalAlignment="Right" />
+                                    <Border Style="{StaticResource App.Keycap}" Margin="0,5,0,0" HorizontalAlignment="Right" Padding="8,4">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Key20" FontSize="12" Foreground="{DynamicResource App.TextSecondary}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding HotkeyChipText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" Margin="5,0,0,0" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+
+            <ScrollViewer x:Name="MonitorScroll" Grid.Column="2" Style="{StaticResource App.ScrollViewer}" Margin="0,14,16,16">
+                <Border x:Name="MonitorPane" Style="{StaticResource App.Pane}">
+                    <StackPanel>
+                        <Border Padding="16,9,16,9">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="MONITOR" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                <Border Grid.Column="1" Style="{StaticResource App.PillBorder}" DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
+                                    <StackPanel Orientation="Horizontal">
+                                        <Ellipse Style="{StaticResource App.PillDot}" />
+                                        <TextBlock Text="{Binding StatusPillText}" Style="{StaticResource App.PillText}" Margin="6,0,0,0" MaxWidth="140" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- Hero: progress ring + live counter -->
+                        <Border Padding="16,14,16,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <controls:ProgressRing Grid.Column="0"
+                                                       Width="136"
+                                                       Height="136"
+                                                       Margin="0,0,16,0"
+                                                       Value="{Binding RingPercent}"
+                                                       CenterText="{Binding RingCenterText}"
+                                                       TrackBrush="{DynamicResource App.ProgressTrack}"
+                                                       AccentBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                       TextBrush="{DynamicResource App.TextPrimary}"
+                                                       TextFontFamily="{StaticResource App.FontFamily.Mono}"
+                                                       RingThickness="8" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding ClickCountText}" Style="{StaticResource App.Text.Metric}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock Text="CLICKS" Style="{StaticResource App.Text.Micro}" Margin="2,-2,0,0" />
+                                    <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                        <TextBlock Text="ELAPSED" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding ElapsedText}" Style="{StaticResource App.Text.MonoStrong}" FontSize="13" Margin="7,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding ProgressText}"
+                                               Style="{StaticResource App.Text.Mono}"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}"
+                                               Margin="0,4,0,0"
+                                               TextTrimming="CharacterEllipsis"
+                                               Visibility="{Binding HasProgress, Converter={StaticResource BoolToVis}}" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- Primary action -->
+                        <Border Padding="16,12,16,12">
+                            <StackPanel>
+                                <Button Style="{StaticResource App.Button.StartStop}"
+                                        Command="{Binding ToggleCommand}"
+                                        IsEnabled="{Binding StartButtonEnabled}"
+                                        AutomationProperties.Name="Start or stop auto clicker">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="{Binding PrimaryButtonGlyph}" FontSize="17" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding PrimaryButtonText}" Margin="8,0,0,0" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <Border Grid.Column="1" Background="{DynamicResource App.OnAccentChipBackground}" CornerRadius="4" Padding="6,2" VerticalAlignment="Center" Margin="12,0,0,0">
+                                            <TextBlock Text="{Binding HotkeyChipText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </Button>
+                                <Button Style="{StaticResource App.Button.Secondary}"
+                                        Height="30"
+                                        HorizontalAlignment="Left"
+                                        Margin="0,8,0,0"
+                                        Padding="10,0"
+                                        Command="{Binding PauseCommand}"
+                                        IsEnabled="{Binding PauseButtonEnabled}"
+                                        AutomationProperties.Name="Pause or resume clicker">
+                                    <StackPanel Orientation="Horizontal">
+                                        <ui:SymbolIcon Symbol="Pause20" FontSize="13" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding PauseButtonText}" Margin="6,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <Border Style="{StaticResource App.Callout.Danger}" Margin="0,8,0,0" Visibility="{Binding EngineErrorText, Converter={StaticResource NullToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="ErrorCircle20" FontSize="15" Foreground="{DynamicResource App.Danger}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Text="{Binding EngineErrorText}" Style="{StaticResource App.Text.Error}" Foreground="{DynamicResource App.Danger}" Margin="8,0,0,0" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- CPS telemetry + sparkline -->
+                        <Border Padding="16,12,16,12">
+                            <StackPanel>
+                                <TextBlock Text="CPS" Style="{StaticResource App.Text.Micro}" />
+                                <StackPanel Orientation="Horizontal" Margin="0,7,0,0">
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                                        <TextBlock Text="NOW" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding NowCpsText}" Style="{StaticResource App.Text.MonoStrong}" FontSize="13" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal" Margin="0,0,16,0">
+                                        <TextBlock Text="AVG" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding AvgCpsText}" Style="{StaticResource App.Text.MonoStrong}" FontSize="13" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="PEAK" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding PeakCpsText}" Style="{StaticResource App.Text.MonoStrong}" FontSize="13" Margin="5,0,0,0" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <controls:Sparkline Height="62"
+                                                    Margin="0,10,0,0"
+                                                    Values="{Binding CpsSamples}"
+                                                    MaxSamples="60"
+                                                    AccentBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                                    GridBrush="{DynamicResource App.Divider}"
+                                                    EmptyTextBrush="{DynamicResource App.TextTertiary}"
+                                                    EmptyText="No samples yet"
+                                                    TextFontFamily="{StaticResource App.FontFamily.Mono}" />
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- OUTPUT log -->
+                        <Border Padding="16,12,16,12">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="OUTPUT" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource App.Button.Icon}"
+                                            Width="24"
+                                            Height="24"
+                                            Command="{Binding DataContext.ClearLogCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            ToolTip="Clear output log"
+                                            AutomationProperties.Name="Clear output log">
+                                        <ui:SymbolIcon Symbol="Delete20" FontSize="13" />
+                                    </Button>
+                                </Grid>
+                                <Border Style="{StaticResource App.CodeSurface}" Margin="0,6,0,0" Padding="8,6">
+                                    <ScrollViewer x:Name="LogScroll" Style="{StaticResource App.ScrollViewer}" MaxHeight="150" VerticalScrollBarVisibility="Auto">
+                                        <ItemsControl ItemsSource="{Binding DataContext.LogEntries, RelativeSource={RelativeSource AncestorType=Window}}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Grid Margin="0,1">
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                            <ColumnDefinition Width="*" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <TextBlock Grid.Column="0" Text="{Binding TimeText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="11" Foreground="{DynamicResource App.TextTertiary}" Margin="0,0,8,0" />
+                                                        <TextBlock Grid.Column="1" Text="{Binding Tag}" Style="{StaticResource App.Text.LogTag}" Margin="0,0,8,0" />
+                                                        <TextBlock Grid.Column="2" Text="{Binding Message}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="11" Foreground="{DynamicResource App.TextPrimary}" TextWrapping="Wrap" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </ScrollViewer>
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                        <Border Style="{StaticResource App.DividerLine}" />
+
+                        <!-- RECENT RUNS -->
+                        <Border Padding="16,12,16,14">
+                            <StackPanel>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="RECENT RUNS" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                    <Button Grid.Column="1"
+                                            Style="{StaticResource App.Button.Ghost}"
+                                            Height="22"
+                                            Padding="6,0"
+                                            FontSize="11"
+                                            Content="Clear"
+                                            Command="{Binding DataContext.ClearHistoryCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            IsEnabled="{Binding DataContext.HasHistory, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            ToolTip="Clear run history"
+                                            AutomationProperties.Name="Clear run history" />
+                                </Grid>
+                                <TextBlock Text="No runs yet."
+                                           Style="{StaticResource App.Text.Caption}"
+                                           Margin="0,8,0,0"
+                                           Visibility="{Binding DataContext.HistoryEmpty, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+                                <ScrollViewer Style="{StaticResource App.ScrollViewer}"
+                                              MaxHeight="190"
+                                              Margin="0,4,0,0"
+                                              Visibility="{Binding DataContext.HasHistory, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}">
+                                    <ItemsControl ItemsSource="{Binding DataContext.RecentRuns, RelativeSource={RelativeSource AncestorType=Window}}">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,4">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <Ellipse Grid.Column="0" Width="7" Height="7" VerticalAlignment="Top" Margin="0,5,8,0">
+                                                        <Ellipse.Style>
+                                                            <Style TargetType="Ellipse">
+                                                                <Setter Property="Fill" Value="{DynamicResource App.Idle}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding OutcomeKind}" Value="Completed">
+                                                                        <Setter Property="Fill" Value="{DynamicResource App.Running}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding OutcomeKind}" Value="Error">
+                                                                        <Setter Property="Fill" Value="{DynamicResource App.Danger}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Ellipse.Style>
+                                                    </Ellipse>
+                                                    <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                                        <TextBlock Text="{Binding TitleText}" Style="{StaticResource App.Text.BodyStrong}" FontSize="12.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding TitleText}" />
+                                                        <TextBlock Text="{Binding MetaLine}" Style="{StaticResource App.Text.Mono}" FontSize="10.5" Foreground="{DynamicResource App.TextTertiary}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                    <TextBlock Grid.Column="2" Text="{Binding OutcomeText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" FontWeight="SemiBold" VerticalAlignment="Top" Margin="0,1,0,0">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Foreground" Value="{DynamicResource App.TextSecondary}" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding OutcomeKind}" Value="Completed">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource App.Running}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding OutcomeKind}" Value="Error">
+                                                                        <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </ScrollViewer>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </Border>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

@@ -1,0 +1,411 @@
+<Window x:Class="AutoClicker.App.MiniHudWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+        xmlns:controls="clr-namespace:AutoClicker.App.Controls"
+        xmlns:models="clr-namespace:AutoClicker.Core.Models;assembly=AutoClicker.Core"
+        xmlns:services="clr-namespace:AutoClicker.App.Services"
+        Title="Keyline Mini HUD"
+        Width="316"
+        Height="128"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        ShowActivated="False"
+        Topmost="True"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True"
+        SnapsToDevicePixels="True"
+        Closing="Window_Closing">
+    <Window.Resources>
+        <services:HudUpperCaseConverter x:Key="HudUpper" />
+
+        <!-- Live status dot: semantic colour from Status.Activity (recording = danger, pre-roll/paused = warning). -->
+        <Style x:Key="HudDot" TargetType="Ellipse">
+            <Setter Property="Width" Value="7" />
+            <Setter Property="Height" Value="7" />
+            <Setter Property="Fill" Value="{DynamicResource App.Idle}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.CountdownClicker}">
+                    <Setter Property="Fill" Value="{DynamicResource App.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.CountdownRecording}">
+                    <Setter Property="Fill" Value="{DynamicResource App.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.RunningClicker}">
+                    <Setter Property="Fill" Value="{DynamicResource App.Running}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.RunningMacro}">
+                    <Setter Property="Fill" Value="{DynamicResource App.Running}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.HoldToRepeat}">
+                    <Setter Property="Fill" Value="{DynamicResource App.Running}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.Recording}">
+                    <Setter Property="Fill" Value="{DynamicResource App.Danger}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.Error}">
+                    <Setter Property="Fill" Value="{DynamicResource App.Danger}" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.RunningMacro}" />
+                        <Condition Binding="{Binding Status.IsPaused}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Fill" Value="{DynamicResource App.Warning}" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- State label: defaults to HudStateText but guarantees recording / pre-roll wording and colour. -->
+        <Style x:Key="HudStateLabel" TargetType="TextBlock">
+            <Setter Property="Text" Value="{Binding HudStateText}" />
+            <Setter Property="FontFamily" Value="{StaticResource App.FontFamily}" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource App.TextPrimary}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.CountdownClicker}">
+                    <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.CountdownRecording}">
+                    <Setter Property="Text" Value="Pre-roll" />
+                    <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.RunningClicker}">
+                    <Setter Property="Foreground" Value="{DynamicResource App.Running}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.RunningMacro}">
+                    <Setter Property="Foreground" Value="{DynamicResource App.Running}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.HoldToRepeat}">
+                    <Setter Property="Foreground" Value="{DynamicResource App.Running}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.Recording}">
+                    <Setter Property="Text" Value="Recording" />
+                    <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.Error}">
+                    <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                </DataTrigger>
+                <MultiDataTrigger>
+                    <MultiDataTrigger.Conditions>
+                        <Condition Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.RunningMacro}" />
+                        <Condition Binding="{Binding Status.IsPaused}" Value="True" />
+                    </MultiDataTrigger.Conditions>
+                    <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                </MultiDataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Big mono metric: primary text, tinted danger while recording and warning during pre-roll. -->
+        <Style x:Key="HudMetricText" TargetType="TextBlock">
+            <Setter Property="FontFamily" Value="{StaticResource App.FontFamily.Mono}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource App.TextPrimary}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.CountdownRecording}">
+                    <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.Recording}">
+                    <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Expanded caption: makes recording/pre-roll explicit in the caption itself. -->
+        <Style x:Key="HudCaptionExpanded" TargetType="TextBlock" BasedOn="{StaticResource App.Text.Micro}">
+            <Setter Property="Text" Value="{Binding HudCaptionText}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.CountdownRecording}">
+                    <Setter Property="Text" Value="PRE-ROLL" />
+                    <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.Recording}">
+                    <Setter Property="Text" Value="REC · ELAPSED" />
+                    <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Compact caption: short REC tag keeps the timer readable in the narrow layout. -->
+        <Style x:Key="HudCaptionCompact" TargetType="TextBlock" BasedOn="{StaticResource App.Text.Micro}">
+            <Setter Property="Text" Value="{Binding HudCaptionText}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.CountdownRecording}">
+                    <Setter Property="Text" Value="PRE-ROLL" />
+                    <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Status.Activity}" Value="{x:Static models:EngineActivity.Recording}">
+                    <Setter Property="Text" Value="REC" />
+                    <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <!-- Armed-tool chip: mono, accent-tinted, collapses when the view model has no armed-tool text. -->
+        <Style x:Key="HudArmedBadge" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource App.BadgeAccentBackground}" />
+            <Setter Property="CornerRadius" Value="{StaticResource App.Radius.Chip}" />
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding ArmedToolText, FallbackValue='', TargetNullValue=''}" Value="">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="HudArmedBadgeText" TargetType="TextBlock">
+            <Setter Property="Text" Value="{Binding ArmedToolText, Converter={StaticResource HudUpper}, FallbackValue='', TargetNullValue=''}" />
+            <Setter Property="FontFamily" Value="{StaticResource App.FontFamily.Mono}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="9.5" />
+            <Setter Property="Foreground" Value="{DynamicResource App.BadgeAccentForeground}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+    </Window.Resources>
+
+    <Border x:Name="HudSurfaceBorder"
+            Style="{StaticResource App.HudSurface}"
+            Padding="10,7,8,7"
+            Margin="8"
+            MouseLeftButtonDown="Hud_MouseLeftButtonDown"
+            ToolTip="Drag to move · Double-click to open">
+        <Grid>
+            <!-- ============================================================
+                 Expanded layout (surface 300x112)
+                 ============================================================ -->
+            <Grid x:Name="ExpandedContent">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- State row -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Style="{StaticResource HudDot}" />
+                        <TextBlock Style="{StaticResource HudStateLabel}" Margin="6,0,0,0" />
+                        <TextBlock Text="{Binding HudProfileName}"
+                                   Style="{StaticResource App.Text.Mono}"
+                                   FontSize="10.5"
+                                   Foreground="{DynamicResource App.TextTertiary}"
+                                   Margin="8,0,0,0"
+                                   VerticalAlignment="Center"
+                                   TextTrimming="CharacterEllipsis"
+                                   MaxWidth="96" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource App.Button.Icon}"
+                                Width="22"
+                                Height="22"
+                                Click="CollapseHud_Click"
+                                ToolTip="Collapse to compact HUD"
+                                AutomationProperties.Name="Collapse mini HUD">
+                            <ui:SymbolIcon Symbol="ChevronUp16" FontSize="10" />
+                        </Button>
+                        <Button Style="{StaticResource App.Button.Icon}"
+                                Width="20"
+                                Height="20"
+                                Margin="1,0,0,0"
+                                Command="{Binding HideHudCommand}"
+                                ToolTip="Hide HUD"
+                                AutomationProperties.Name="Hide mini HUD">
+                            <ui:SymbolIcon Symbol="Dismiss16" FontSize="10" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <!-- Armed-tool badge -->
+                <Grid Grid.Row="1" Margin="0,4,0,0" Visibility="{Binding HudShowBadge, Converter={StaticResource BoolToVis}}">
+                    <Border Style="{StaticResource HudArmedBadge}"
+                            HorizontalAlignment="Left"
+                            ToolTip="Hotkeys follow the active tab">
+                        <TextBlock Style="{StaticResource HudArmedBadgeText}" />
+                    </Border>
+                </Grid>
+
+                <!-- Metric + controls -->
+                <Grid Grid.Row="2" Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <StackPanel Visibility="{Binding HudShowCounter, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource HudMetricText}"
+                                       FontSize="26"
+                                       Text="{Binding Clicker.ClickCountText}"
+                                       Visibility="{Binding HudShowsClicks, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Style="{StaticResource HudMetricText}"
+                                       FontSize="22"
+                                       Text="{Binding Clicker.ElapsedText}"
+                                       Visibility="{Binding HudShowsClicks, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                            <TextBlock Style="{StaticResource HudCaptionExpanded}" Margin="1,-2,0,0" />
+                        </StackPanel>
+                        <StackPanel Margin="12,0,0,0" VerticalAlignment="Center" Visibility="{Binding HudShowTimer, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource HudMetricText}" FontSize="19" Text="{Binding HudTimerText}" />
+                            <TextBlock Text="ELAPSED" Style="{StaticResource App.Text.Micro}" Margin="1,-2,0,0" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource App.Button.Danger}"
+                                Height="30"
+                                Padding="9,0"
+                                FontSize="12"
+                                Command="{Binding StopAllCommand}"
+                                IsEnabled="{Binding CanStopAll}"
+                                AutomationProperties.Name="Stop all automation"
+                                ToolTip="Stop all automation">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Stop16" FontSize="12" VerticalAlignment="Center" />
+                                <TextBlock Text="Stop All" Margin="5,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource App.Button.Icon}"
+                                Width="30"
+                                Height="30"
+                                Margin="4,0,0,0"
+                                Command="{Binding ShowMainWindowCommand}"
+                                ToolTip="Open Keyline"
+                                AutomationProperties.Name="Open main window">
+                            <ui:SymbolIcon Symbol="Open20" FontSize="15" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <controls:Sparkline Grid.Row="3"
+                                    Height="32"
+                                    Margin="0,5,0,0"
+                                    Visibility="{Binding HudShowGraph, Converter={StaticResource BoolToVis}}"
+                                    Values="{Binding Clicker.CpsSamples}"
+                                    MaxSamples="60"
+                                    AccentBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    GridBrush="{DynamicResource App.Divider}"
+                                    EmptyTextBrush="{DynamicResource App.TextTertiary}"
+                                    EmptyText="CPS graph"
+                                    TextFontFamily="{StaticResource App.FontFamily.Mono}" />
+            </Grid>
+
+            <!-- ============================================================
+                 Compact layout (surface 240x72)
+                 ============================================================ -->
+            <Grid x:Name="CompactContent" Visibility="Collapsed">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <!-- State + armed-tool badge + expand -->
+                <Grid Grid.Row="0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Ellipse Style="{StaticResource HudDot}" />
+                        <TextBlock Style="{StaticResource HudStateLabel}" FontSize="12" Margin="5,0,0,0" />
+                    </StackPanel>
+                    <Grid Grid.Column="1" Margin="6,0,4,0" VerticalAlignment="Center"
+                          Visibility="{Binding HudShowBadge, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource HudArmedBadge}"
+                                Padding="5,2"
+                                HorizontalAlignment="Left"
+                                ToolTip="Hotkeys follow the active tab">
+                            <TextBlock Style="{StaticResource HudArmedBadgeText}" FontSize="9" />
+                        </Border>
+                    </Grid>
+                    <Button Grid.Column="2"
+                            Style="{StaticResource App.Button.Icon}"
+                            Width="22"
+                            Height="22"
+                            Click="ExpandHud_Click"
+                            ToolTip="Expand mini HUD"
+                            AutomationProperties.Name="Expand mini HUD">
+                        <ui:SymbolIcon Symbol="ChevronDown16" FontSize="10" />
+                    </Button>
+                </Grid>
+
+                <!-- Metric + compact Stop + hide -->
+                <Grid Grid.Row="1" Margin="0,3,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0"
+                                Orientation="Horizontal"
+                                VerticalAlignment="Center"
+                                ClipToBounds="True">
+                        <StackPanel Orientation="Horizontal" Visibility="{Binding HudShowCounter, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource HudMetricText}"
+                                       FontSize="21"
+                                       MaxWidth="92"
+                                       Text="{Binding Clicker.ClickCountText}"
+                                       Visibility="{Binding HudShowsClicks, Converter={StaticResource BoolToVis}}" />
+                            <TextBlock Style="{StaticResource HudMetricText}"
+                                       FontSize="19"
+                                       MaxWidth="92"
+                                       Text="{Binding Clicker.ElapsedText}"
+                                       Visibility="{Binding HudShowsClicks, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                            <TextBlock Style="{StaticResource HudCaptionCompact}" Margin="5,0,0,2" VerticalAlignment="Bottom" />
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="8,0,0,0" Visibility="{Binding HudShowTimer, Converter={StaticResource BoolToVis}}">
+                            <TextBlock Style="{StaticResource HudMetricText}" FontSize="16" Text="{Binding HudTimerText}" />
+                            <TextBlock Text="ELAPSED" Style="{StaticResource App.Text.Micro}" FontSize="9" Margin="4,0,0,2" VerticalAlignment="Bottom" />
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Style="{StaticResource App.Button.Danger}"
+                                Width="36"
+                                Height="28"
+                                Padding="0"
+                                Command="{Binding StopAllCommand}"
+                                IsEnabled="{Binding CanStopAll}"
+                                AutomationProperties.Name="Stop all automation"
+                                ToolTip="Stop all automation">
+                            <ui:SymbolIcon Symbol="Stop16" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Button>
+                        <Button Style="{StaticResource App.Button.Icon}"
+                                Width="22"
+                                Height="22"
+                                Margin="2,0,0,0"
+                                Command="{Binding HideHudCommand}"
+                                ToolTip="Hide HUD"
+                                AutomationProperties.Name="Hide mini HUD">
+                            <ui:SymbolIcon Symbol="Dismiss16" FontSize="10" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+                <controls:Sparkline Grid.Row="2"
+                                    Height="24"
+                                    Margin="0,3,0,0"
+                                    Visibility="{Binding HudShowGraph, Converter={StaticResource BoolToVis}}"
+                                    Values="{Binding Clicker.CpsSamples}"
+                                    MaxSamples="60"
+                                    AccentBrush="{DynamicResource AccentFillColorDefaultBrush}"
+                                    GridBrush="{DynamicResource App.Divider}"
+                                    EmptyTextBrush="{DynamicResource App.TextTertiary}"
+                                    EmptyText="CPS graph"
+                                    TextFontFamily="{StaticResource App.FontFamily.Mono}" />
+            </Grid>
+        </Grid>
+    </Border>
+</Window>

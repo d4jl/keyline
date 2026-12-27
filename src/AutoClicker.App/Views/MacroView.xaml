@@ -1,0 +1,1163 @@
+<UserControl x:Class="AutoClicker.App.Views.MacroView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AutoClicker.App.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             AutomationProperties.Name="Macro"
+             PreviewKeyDown="MacroView_PreviewKeyDown"
+             PreviewMouseDown="MacroView_PreviewMouseDown">
+    <Grid x:Name="LayoutRoot">
+        <Grid.RowDefinitions>
+            <RowDefinition x:Name="SelectorRow" Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="LibraryCol" Width="240" />
+            <ColumnDefinition x:Name="LibraryGap" Width="12" />
+            <ColumnDefinition x:Name="MainCol" Width="*" />
+            <ColumnDefinition x:Name="InspectorGap" Width="12" />
+            <ColumnDefinition x:Name="InspectorCol" Width="300" />
+        </Grid.ColumnDefinitions>
+
+        <!-- ============================ Compact selector strip (< 900 DIP) ============================ -->
+        <Border x:Name="CompactLibraryPane"
+                Grid.Row="0"
+                Grid.Column="0"
+                Grid.ColumnSpan="5"
+                Style="{StaticResource App.Pane}"
+                Margin="12,10,12,0"
+                Padding="10"
+                Visibility="Collapsed">
+            <StackPanel>
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <ComboBox Grid.Column="0"
+                              Style="{StaticResource App.ComboBox}"
+                              Height="32"
+                              ItemsSource="{Binding FilteredMacros}"
+                              SelectedItem="{Binding SelectedMacro, Mode=TwoWay}"
+                              AutomationProperties.Name="Selected macro">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button Grid.Column="1"
+                            Style="{StaticResource App.Button.Secondary}"
+                            Height="32"
+                            Padding="9,0"
+                            Margin="8,0,0,0"
+                            Command="{Binding NewMacroCommand}"
+                            AutomationProperties.Name="New macro"
+                            ToolTip="New macro with a 500 ms wait">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Add20" FontSize="14" VerticalAlignment="Center" />
+                            <TextBlock Text="New" Margin="5,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <Grid Margin="0,8,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Grid.Column="0">
+                        <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="30" FontSize="12.5" Padding="28,0,10,0" AutomationProperties.Name="Search macros" ToolTip="Search macros by name or type" />
+                        <ui:SymbolIcon Symbol="Search20" FontSize="14" Foreground="{DynamicResource App.TextTertiary}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="6,0,0,0">
+                        <Button Style="{StaticResource App.Button.Icon}" Command="{Binding ImportMacroCommand}" ToolTip="Import a .acmacro file" AutomationProperties.Name="Import macro">
+                            <ui:SymbolIcon Symbol="ArrowImport20" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource App.Button.Icon}" Command="{Binding ExportMacroCommand}" ToolTip="Export the selected macro" AutomationProperties.Name="Export macro">
+                            <ui:SymbolIcon Symbol="ArrowExportLtr20" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource App.Button.Icon}" Command="{Binding DuplicateMacroCommand}" ToolTip="Duplicate the selected macro" AutomationProperties.Name="Duplicate macro">
+                            <ui:SymbolIcon Symbol="Copy20" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource App.Button.IconDanger}" Command="{Binding DeleteMacroCommand}" ToolTip="Delete the selected macro" AutomationProperties.Name="Delete macro">
+                            <ui:SymbolIcon Symbol="Delete20" FontSize="15" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </StackPanel>
+        </Border>
+
+        <!-- ============================ Explorer pane (wide / medium) ============================ -->
+        <Border x:Name="LibraryPane" Grid.Row="1" Grid.Column="0" Style="{StaticResource App.Pane}" Margin="16,14,0,16">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Grid.Row="0" Padding="12,10,8,8">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <TextBlock Text="EXPLORER" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                            <Border Style="{StaticResource App.Badge}" Margin="7,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding MacroCountText}" Style="{StaticResource App.Text.Badge}" />
+                            </Border>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                            <Button Style="{StaticResource App.Button.Icon}" Width="26" Height="26" Command="{Binding NewHoldKeyMacroCommand}" ToolTip="New hold-key macro" AutomationProperties.Name="New hold-key macro" Margin="0,0,4,0">
+                                <ui:SymbolIcon Symbol="Keyboard20" FontSize="14" />
+                            </Button>
+                            <Button Style="{StaticResource App.Button.Icon}" Width="26" Height="26" Command="{Binding NewMacroCommand}" ToolTip="New macro with a 500 ms wait" AutomationProperties.Name="New macro">
+                                <ui:SymbolIcon Symbol="Add20" FontSize="15" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Grid Grid.Row="1" Margin="10,0,10,8">
+                    <TextBox Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Height="30" FontSize="12.5" Padding="28,0,26,0" AutomationProperties.Name="Search macros" ToolTip="Search macros by name or type" />
+                    <ui:SymbolIcon Symbol="Search20" FontSize="14" Foreground="{DynamicResource App.TextTertiary}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="9,0,0,0" IsHitTestVisible="False" />
+                    <Button Style="{StaticResource App.Button.Icon}" Width="22" Height="22" Padding="0" HorizontalAlignment="Right" Margin="0,0,3,0"
+                            Command="{Binding ClearSearchCommand}"
+                            Visibility="{Binding HasSearch, Converter={StaticResource BoolToVis}}"
+                            ToolTip="Clear search" AutomationProperties.Name="Clear search">
+                        <ui:SymbolIcon Symbol="Dismiss16" FontSize="10" />
+                    </Button>
+                </Grid>
+
+                <Border Grid.Row="2" Style="{StaticResource App.DividerLine}" />
+
+                <Grid Grid.Row="3">
+                    <ListBox Style="{StaticResource App.ListBox}"
+                             Margin="4,4,4,4"
+                             ItemsSource="{Binding FilteredMacros}"
+                             SelectedItem="{Binding SelectedMacro, Mode=TwoWay}"
+                             ItemContainerStyle="{StaticResource App.ExplorerRowItem}"
+                             AutomationProperties.Name="Macro library">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Style="{StaticResource App.IconTile}" Width="28" Height="28" VerticalAlignment="Center">
+                                        <ui:SymbolIcon Symbol="{Binding Glyph}" FontSize="14" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                    </Border>
+                                    <StackPanel Grid.Column="1" Margin="8,0,6,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding Name}" Style="{StaticResource App.Text.BodyStrong}" FontSize="12.5" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
+                                        <TextBlock Text="{Binding MetaText}" Margin="0,2,0,0" TextTrimming="CharacterEllipsis" ToolTip="{Binding MetaText}">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource App.Text.Mono}">
+                                                    <Setter Property="FontSize" Value="10.5" />
+                                                    <Setter Property="Foreground" Value="{DynamicResource App.TextTertiary}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRecordingDraft}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </StackPanel>
+                                    <Grid Grid.Column="2" VerticalAlignment="Center">
+                                        <Border Style="{StaticResource App.Keycap}" Padding="5,1" Visibility="{Binding ShowTriggerChip, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding TriggerText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" />
+                                        </Border>
+                                        <TextBlock Text="No trigger" Style="{StaticResource App.Text.Micro}" FontSize="9.5" Foreground="{DynamicResource App.TextTertiary}" VerticalAlignment="Center" Visibility="{Binding ShowNoTrigger, Converter={StaticResource BoolToVis}}" />
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding ShowRecIndicator, Converter={StaticResource BoolToVis}}">
+                                            <Ellipse Width="6" Height="6" Fill="{DynamicResource App.Danger}" VerticalAlignment="Center" />
+                                            <TextBlock Text="REC" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource App.Danger}" Margin="4,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Visibility="{Binding IsPlaying, Converter={StaticResource BoolToVis}}">
+                                            <Ellipse Width="6" Height="6" VerticalAlignment="Center">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="{DynamicResource App.Running}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                                                <Setter Property="Fill" Value="{DynamicResource App.Warning}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <TextBlock Text="{Binding PlayingText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" FontWeight="SemiBold" Margin="4,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource App.Running}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsPaused}" Value="True">
+                                                                <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </StackPanel>
+                                    </Grid>
+                                </Grid>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <!-- Empty: no macros at all -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10" Visibility="{Binding IsLibraryEmpty, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource App.IconTile}" Width="40" Height="40" HorizontalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Code24" FontSize="19" Foreground="{DynamicResource App.TextSecondary}" />
+                        </Border>
+                        <TextBlock Text="No macros yet" Style="{StaticResource App.Text.Subtitle}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,12,0,0">
+                            <Button Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Command="{Binding NewMacroCommand}" Content="New macro" AutomationProperties.Name="New macro" />
+                            <Button Style="{StaticResource App.Button.Ghost}" Height="30" FontSize="12" Margin="6,0,0,0" Command="{Binding ImportMacroCommand}" Content="Import…" AutomationProperties.Name="Import macro from empty library" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Empty: search has no matches -->
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="10" Visibility="{Binding IsSearchEmpty, Converter={StaticResource BoolToVis}}">
+                        <Border Style="{StaticResource App.IconTile}" Width="40" Height="40" HorizontalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Search24" FontSize="19" Foreground="{DynamicResource App.TextSecondary}" />
+                        </Border>
+                        <TextBlock Text="No matching macros" Style="{StaticResource App.Text.Subtitle}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                        <Button Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Margin="0,12,0,0" HorizontalAlignment="Center" Command="{Binding ClearSearchCommand}" Content="Clear search" />
+                    </StackPanel>
+                </Grid>
+
+                <Border Grid.Row="4" BorderBrush="{DynamicResource App.Divider}" BorderThickness="0,1,0,0" Padding="8,5">
+                    <UniformGrid Rows="1" Columns="4">
+                        <Button Style="{StaticResource App.Button.Icon}" Width="26" Height="26" Command="{Binding ImportMacroCommand}" ToolTip="Import a .acmacro file" AutomationProperties.Name="Import macro" HorizontalAlignment="Left">
+                            <ui:SymbolIcon Symbol="ArrowImport20" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource App.Button.Icon}" Width="26" Height="26" Command="{Binding ExportMacroCommand}" ToolTip="Export the selected macro" AutomationProperties.Name="Export macro" HorizontalAlignment="Center">
+                            <ui:SymbolIcon Symbol="ArrowExportLtr20" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource App.Button.Icon}" Width="26" Height="26" Command="{Binding DuplicateMacroCommand}" ToolTip="Duplicate the selected macro" AutomationProperties.Name="Duplicate macro" HorizontalAlignment="Center">
+                            <ui:SymbolIcon Symbol="Copy20" FontSize="15" />
+                        </Button>
+                        <Button Style="{StaticResource App.Button.IconDanger}" Width="26" Height="26" Command="{Binding DeleteMacroCommand}" ToolTip="Delete the selected macro" AutomationProperties.Name="Delete macro" HorizontalAlignment="Right">
+                            <ui:SymbolIcon Symbol="Delete20" FontSize="15" />
+                        </Button>
+                    </UniformGrid>
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ============================ Timeline pane ============================ -->
+        <ScrollViewer x:Name="MainScroll" Grid.Row="1" Grid.Column="2" Style="{StaticResource App.ScrollViewer}">
+            <StackPanel x:Name="CombinedPanel">
+                <StackPanel x:Name="TimelinePanel">
+                    <Border Style="{StaticResource App.Pane}">
+                        <StackPanel>
+                            <!-- Pane header: breadcrumb + type badge -->
+                            <Border Padding="12,10,12,8">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="TIMELINE" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding BreadcrumbText}" Style="{StaticResource App.Text.Mono}" FontSize="11" Foreground="{DynamicResource App.TextSecondary}" Margin="10,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Visibility="{Binding HasSelectedMacro, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                    <Border Grid.Column="1" Style="{StaticResource App.Badge.Accent}" VerticalAlignment="Center" Visibility="{Binding HasSelectedMacro, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{Binding SelectedTypeText}" Style="{StaticResource App.Text.Badge}" Foreground="{DynamicResource App.BadgeAccentForeground}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+
+                            <!-- Toolbar: playback controls + Insert wait / Record -->
+                            <Border Padding="12,0,12,10" Visibility="{Binding HasSelectedMacro, Converter={StaticResource BoolToVis}}">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource App.Button.Play}" Command="{Binding TogglePlayCommand}" IsEnabled="{Binding PlayButtonEnabled}" AutomationProperties.Name="Play or stop the selected macro" ToolTip="{Binding PlayButtonToolTip}">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="{Binding PlayButtonGlyph}" FontSize="14" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding PlayButtonText}" Margin="6,0,0,0" FontSize="12.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Border Style="{StaticResource App.Keycap}" Margin="5,0,0,0" VerticalAlignment="Center"
+                                                ToolTip="Primary action hotkey (Macro tab)"
+                                                AutomationProperties.Name="Primary action hotkey for the selected macro">
+                                            <TextBlock Text="{Binding PrimaryHotkeyText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10.5" FontWeight="SemiBold">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Foreground" Value="{DynamicResource App.TextPrimary}" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding PrimaryHotkeyBound}" Value="False">
+                                                                <Setter Property="Foreground" Value="{DynamicResource App.TextTertiary}" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Border>
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="30" Padding="9,0" Margin="6,0,0,0" Command="{Binding TogglePauseCommand}" IsEnabled="{Binding PauseButtonEnabled}" AutomationProperties.Name="Pause or resume macro playback" ToolTip="Pause or resume playback">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="{Binding PauseButtonGlyph}" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding PauseButtonText}" Margin="6,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Border Style="{StaticResource App.Keycap}" Margin="5,0,0,0" VerticalAlignment="Center"
+                                                Visibility="{Binding StopHotkeyBound, Converter={StaticResource BoolToVis}}"
+                                                ToolTip="Global Stop Macro hotkey"
+                                                AutomationProperties.Name="Global Stop Macro hotkey">
+                                            <TextBlock Text="{Binding StopHotkeyText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" />
+                                        </Border>
+                                        <Border Style="{StaticResource App.Keycap}" Margin="6,0,0,0" VerticalAlignment="Center" Visibility="{Binding ShowPlaybackSpeed, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding PlaybackSpeedBadge}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        </Border>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Row="0" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource App.Button.Icon}" Width="28" Height="28" Command="{Binding UndoCommand}" IsEnabled="{Binding CanUndo}" AutomationProperties.Name="Undo" AutomationProperties.HelpText="Ctrl+Z">
+                                            <Button.ToolTip>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Undo" VerticalAlignment="Center" />
+                                                    <Border Style="{StaticResource App.Keycap}" Margin="6,0,0,0" Padding="5,1">
+                                                        <TextBlock Text="Ctrl+Z" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Button.ToolTip>
+                                            <ui:SymbolIcon Symbol="ArrowUndo20" FontSize="15" />
+                                        </Button>
+                                        <Button Style="{StaticResource App.Button.Icon}" Width="28" Height="28" Command="{Binding RedoCommand}" IsEnabled="{Binding CanRedo}" AutomationProperties.Name="Redo" AutomationProperties.HelpText="Ctrl+Y or Ctrl+Shift+Z">
+                                            <Button.ToolTip>
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="Redo" VerticalAlignment="Center" />
+                                                    <Border Style="{StaticResource App.Keycap}" Margin="6,0,0,0" Padding="5,1">
+                                                        <TextBlock Text="Ctrl+Y" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" />
+                                                    </Border>
+                                                </StackPanel>
+                                            </Button.ToolTip>
+                                            <ui:SymbolIcon Symbol="ArrowRedo20" FontSize="15" />
+                                        </Button>
+                                        <Border Width="1" Height="18" Background="{DynamicResource App.Divider}" Margin="5,0,6,0" VerticalAlignment="Center" />
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="30" Padding="8,0" Command="{Binding InsertWaitCommand}" IsEnabled="{Binding InsertWaitEnabled}" ToolTip="Insert 500 ms wait" AutomationProperties.Name="Insert a 500 millisecond wait">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Add20" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="Insert wait" Margin="5,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="30" Padding="8,0" Margin="4,0,0,0" IsEnabled="{Binding InsertWaitEnabled}" Click="AddActionMenu_Click" ToolTip="Add action" AutomationProperties.Name="Add action">
+                                            <Button.ContextMenu>
+                                                <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                                    <MenuItem Header="Key press" Command="{Binding InsertActionCommand}" CommandParameter="key" />
+                                                    <MenuItem Header="Key down (hold)" Command="{Binding InsertActionCommand}" CommandParameter="keydown" />
+                                                    <MenuItem Header="Key up (release)" Command="{Binding InsertActionCommand}" CommandParameter="keyup" />
+                                                    <Separator />
+                                                    <MenuItem Header="Mouse click" Command="{Binding InsertActionCommand}" CommandParameter="mouse" />
+                                                    <MenuItem Header="Mouse down (hold)" Command="{Binding InsertActionCommand}" CommandParameter="mousedown" />
+                                                    <MenuItem Header="Mouse up (release)" Command="{Binding InsertActionCommand}" CommandParameter="mouseup" />
+                                                    <Separator />
+                                                    <MenuItem Header="Wait" Command="{Binding InsertActionCommand}" CommandParameter="wait" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Add20" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="Add action" Margin="5,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Border Style="{StaticResource App.Keycap}" Margin="8,0,4,0" VerticalAlignment="Center" ToolTip="Global Record hotkey (any tab)">
+                                            <TextBlock Text="{Binding RecordHotkeyText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10.5" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" />
+                                        </Border>
+                                        <Button Height="30" Padding="9,0" Command="{Binding ToggleRecordCommand}" AutomationProperties.Name="Record or stop recording a macro" ToolTip="{Binding RecordToolTip}">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource App.Button.Danger}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRecordingCountdown}" Value="True">
+                                                            <Setter Property="Background" Value="{DynamicResource App.WarningBg}" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                                                            <Setter Property="BorderBrush" Value="{DynamicResource App.WarningBorder}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="{Binding RecordButtonGlyph}" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="{Binding RecordButtonText}" Margin="6,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <Border Style="{StaticResource App.DividerLine}" />
+
+                            <!-- Optional pre-roll countdown (amber/warning; Recording has not started and no draft exists yet) -->
+                            <Border Style="{StaticResource App.Callout.Warning}" Margin="12,10,12,0" Visibility="{Binding IsRecordingCountdown, Converter={StaticResource BoolToVis}}" AutomationProperties.Name="{Binding RecordingCountdownText}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <Border Grid.Column="0" Background="{DynamicResource App.WarningBg}" BorderBrush="{DynamicResource App.WarningBorder}" BorderThickness="1" CornerRadius="5" Padding="9,4" VerticalAlignment="Center" Margin="0,0,12,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="Timer20" FontSize="15" Foreground="{DynamicResource App.Warning}" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding RecordingCountdownSecondsText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="26" FontWeight="SemiBold" Foreground="{DynamicResource App.Warning}" Margin="8,0,0,0" VerticalAlignment="Center" AutomationProperties.Name="{Binding RecordingCountdownText}" />
+                                        </StackPanel>
+                                    </Border>
+                                    <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                        <TextBlock Text="PRE-ROLL" Style="{StaticResource App.Text.Micro}" Foreground="{DynamicResource App.Warning}" />
+                                        <ProgressBar Style="{StaticResource App.Progress}" Value="{Binding RecordingCountdownProgress, Mode=OneWay}" Maximum="100" Foreground="{DynamicResource App.Warning}" Height="4" Margin="0,7,0,0" AutomationProperties.Name="Recording countdown progress" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Style="{StaticResource App.Button.Secondary}" Height="28" Padding="9,0" Margin="10,0,0,0" VerticalAlignment="Center" Command="{Binding ToggleRecordCommand}" AutomationProperties.Name="Cancel recording countdown" ToolTip="Cancel countdown">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Dismiss16" FontSize="12" VerticalAlignment="Center" />
+                                            <TextBlock Text="Cancel" Margin="5,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- Recording banner -->
+                            <Border Style="{StaticResource App.Callout.Danger}" Margin="12,10,12,0" Visibility="{Binding IsRecordingBannerVisible, Converter={StaticResource BoolToVis}}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <ui:SymbolIcon Symbol="Record24" FontSize="16" Foreground="{DynamicResource App.Danger}" VerticalAlignment="Top" Margin="0,2,0,0" />
+                                    <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                        <TextBlock Text="{Binding RecordingBannerTitle}" Style="{StaticResource App.Text.Subtitle}" Foreground="{DynamicResource App.Danger}" />
+                                        <TextBlock Text="{Binding RecordingBannerText}" Style="{StaticResource App.Text.Caption}" Foreground="{DynamicResource App.TextPrimary}" Margin="0,2,0,0" TextWrapping="Wrap" />
+                                        <TextBlock Text="{Binding RecordingStatusText}" Style="{StaticResource App.Text.Mono}" FontSize="10.5" Foreground="{DynamicResource App.Danger}" Margin="0,3,0,0" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                    <Button Grid.Column="2" Style="{StaticResource App.Button.Secondary}" Height="28" Padding="8,0" Margin="10,0,0,0" VerticalAlignment="Top" Command="{Binding UndoLastRecordedActionCommand}" IsEnabled="{Binding CanUndoLastRecordedAction}" ToolTip="Undo last recorded action (Ctrl+Z)" AutomationProperties.Name="Undo last recorded action" AutomationProperties.HelpText="Ctrl+Z">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="ArrowUndo20" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Text="Undo last" Margin="5,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                            </Border>
+
+                            <!-- Multi-selection bulk action strip -->
+                            <Border Margin="12,8,12,0" Padding="8,5" CornerRadius="5" BorderThickness="1" SnapsToDevicePixels="True"
+                                    Background="{DynamicResource App.SurfaceSelected}" BorderBrush="{DynamicResource App.SurfaceSelectedBorder}"
+                                    Visibility="{Binding ShowSelectionStrip, Converter={StaticResource BoolToVis}}"
+                                    AutomationProperties.Name="Action selection actions">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Border Width="2" Height="14" CornerRadius="1" Background="{DynamicResource AccentFillColorDefaultBrush}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                                        <TextBlock Text="{Binding SelectionCountText}" Style="{StaticResource App.Text.Mono}" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="26" Padding="7,0" Margin="0,0,4,0" Command="{Binding MoveSelectionUpCommand}" IsEnabled="{Binding CanMoveSelectionUp}" ToolTip="Move selected actions up (Alt+Up)" AutomationProperties.Name="Move selected actions up">
+                                            <ui:SymbolIcon Symbol="ArrowUp20" FontSize="13" />
+                                        </Button>
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="26" Padding="7,0" Margin="0,0,6,0" Command="{Binding MoveSelectionDownCommand}" IsEnabled="{Binding CanMoveSelectionDown}" ToolTip="Move selected actions down (Alt+Down)" AutomationProperties.Name="Move selected actions down">
+                                            <ui:SymbolIcon Symbol="ArrowDown20" FontSize="13" />
+                                        </Button>
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="26" Padding="7,0" Margin="0,0,4,0" Command="{Binding CopyActionsCommand}" IsEnabled="{Binding CanCopySelection}" ToolTip="Copy selected actions (Ctrl+C)" AutomationProperties.Name="Copy selected actions">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Copy20" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="Copy" Margin="5,0,0,0" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="26" Padding="7,0" Margin="0,0,4,0" Command="{Binding PasteActionsCommand}" IsEnabled="{Binding CanPasteActions}" ToolTip="Paste after the last selected action (Ctrl+V)" AutomationProperties.Name="Paste actions">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="ClipboardPaste20" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="Paste" Margin="5,0,0,0" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="26" Padding="7,0" Margin="0,0,4,0" Command="{Binding DuplicateSelectedActionsCommand}" IsEnabled="{Binding CanEditSelection}" ToolTip="Duplicate selected actions (Ctrl+D)" AutomationProperties.Name="Duplicate selected actions">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Copy20" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="Duplicate" Margin="5,0,0,0" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource App.Button.IconDanger}" Width="28" Height="26" Command="{Binding DeleteSelectedActionsCommand}" IsEnabled="{Binding CanEditSelection}" ToolTip="Delete selected actions (Delete)" AutomationProperties.Name="Delete selected actions">
+                                            <ui:SymbolIcon Symbol="Delete20" FontSize="13" />
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
+
+                            <!-- No macro selected -->
+                            <StackPanel Margin="24,34" HorizontalAlignment="Center" Visibility="{Binding HasNoSelectedMacro, Converter={StaticResource BoolToVis}}">
+                                <Border Style="{StaticResource App.IconTile}" Width="44" Height="44" HorizontalAlignment="Center">
+                                    <ui:SymbolIcon Symbol="Code24" FontSize="20" Foreground="{DynamicResource App.TextSecondary}" />
+                                </Border>
+                                <TextBlock Text="Nothing selected" Style="{StaticResource App.Text.Subtitle}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,14,0,0">
+                                    <Button Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Content="New macro" Command="{Binding NewMacroCommand}" AutomationProperties.Name="New macro" />
+                                    <Button Style="{StaticResource App.Button.Primary}" Height="30" FontSize="12" Margin="8,0,0,0" Command="{Binding ToggleRecordCommand}" AutomationProperties.Name="Record or stop recording a macro" ToolTip="{Binding RecordToolTip}">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="{Binding RecordButtonGlyph}" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding RecordButtonText}" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Recorded macro: timeline editor lines -->
+                            <StackPanel Visibility="{Binding IsRecordedSelected, Converter={StaticResource BoolToVis}}">
+                                <Border Style="{StaticResource App.Callout.Info}" Margin="12,10,12,0" Visibility="{Binding EditLockedNotice, Converter={StaticResource NullToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="Info20" FontSize="15" Foreground="{DynamicResource App.Info}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Text="{Binding EditLockedNotice}" Style="{StaticResource App.Text.Caption}" Foreground="{DynamicResource App.Info}" Margin="8,0,0,0" TextWrapping="Wrap" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- Live recording draft before the first captured input (the live "Listening for first input…" line lives in the banner) -->
+                                <Border Style="{StaticResource App.Inset}" Margin="12,10,12,12" Padding="20,18" Visibility="{Binding IsRecordingEmpty, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Border Style="{StaticResource App.IconTile}" Width="38" Height="38" HorizontalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="Record24" FontSize="18" Foreground="{DynamicResource App.Danger}" />
+                                        </Border>
+                                        <TextBlock Text="Timeline starts with your first input" Style="{StaticResource App.Text.Subtitle}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                                    </StackPanel>
+                                </Border>
+
+                                <StackPanel Margin="0,8,0,0" Visibility="{Binding HasActions, Converter={StaticResource BoolToVis}}">
+                                    <ListBox x:Name="TimelineList"
+                                             Style="{StaticResource App.ListBox}"
+                                             ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                             ItemsSource="{Binding Actions}"
+                                             SelectedItem="{Binding SelectedAction, Mode=TwoWay}"
+                                             ItemContainerStyle="{StaticResource App.ActionRowItem}"
+                                             IsTabStop="False"
+                                             AllowDrop="True"
+                                             DragOver="TimelineList_DragOver"
+                                             DragLeave="TimelineList_DragLeave"
+                                             Drop="TimelineList_Drop"
+                                             AutomationProperties.Name="Macro actions"
+                                             Margin="12,0,12,6">
+                                        <ListBox.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel />
+                                            </ItemsPanelTemplate>
+                                        </ListBox.ItemsPanel>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border CornerRadius="4" BorderThickness="1" SnapsToDevicePixels="True">
+                                                    <Border.Style>
+                                                        <Style TargetType="Border">
+                                                            <Setter Property="Background" Value="Transparent" />
+                                                            <Setter Property="BorderBrush" Value="Transparent" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsActionSelected}" Value="True">
+                                                                    <Setter Property="Background" Value="{DynamicResource App.SurfaceSelected}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </Border.Style>
+                                                    <Grid>
+                                                        <!-- Accent selection bar for every selected row; the primary row also keeps the ListBoxItem selected border. -->
+                                                        <Border Width="2" HorizontalAlignment="Left" Margin="0,3,0,3" CornerRadius="1" Background="{DynamicResource AccentFillColorDefaultBrush}" SnapsToDevicePixels="True">
+                                                            <Border.Style>
+                                                                <Style TargetType="Border">
+                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsActionSelected}" Value="True">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Border.Style>
+                                                        </Border>
+                                                        <Grid Background="Transparent"
+                                                              AutomationProperties.Name="{Binding AccessibleName}"
+                                                              PreviewMouseLeftButtonDown="ActionRow_PreviewMouseLeftButtonDown"
+                                                              PreviewMouseMove="ActionRow_PreviewMouseMove"
+                                                              PreviewMouseLeftButtonUp="ActionRow_PreviewMouseLeftButtonUp">
+                                                    <Grid.RowDefinitions>
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
+                                                    </Grid.RowDefinitions>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="20" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <!-- Gutter line number -->
+                                                    <TextBlock Grid.Row="0" Grid.Column="0" Text="{Binding Number}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10.5" Foreground="{DynamicResource App.TextTertiary}" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0" />
+
+                                                    <!-- Hairline rail -->
+                                                    <Border Grid.Row="0" Grid.RowSpan="2" Grid.Column="1" Width="1" Background="{DynamicResource App.Divider}" Margin="0,-4,0,-4" SnapsToDevicePixels="True" />
+
+                                                    <!-- Drag handle -->
+                                                    <Border Grid.Row="0" Grid.Column="2" Background="Transparent" Cursor="SizeAll" Margin="7,0,7,0" VerticalAlignment="Center" ToolTip="Drag to reorder">
+                                                        <UniformGrid Rows="3" Columns="2" Width="7" Height="12">
+                                                            <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource App.TextTertiary}" Margin="0.4" />
+                                                            <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource App.TextTertiary}" Margin="0.4" />
+                                                            <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource App.TextTertiary}" Margin="0.4" />
+                                                            <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource App.TextTertiary}" Margin="0.4" />
+                                                            <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource App.TextTertiary}" Margin="0.4" />
+                                                            <Ellipse Width="2.2" Height="2.2" Fill="{DynamicResource App.TextTertiary}" Margin="0.4" />
+                                                        </UniformGrid>
+                                                    </Border>
+
+                                                    <!-- Action glyph -->
+                                                    <Border Grid.Row="0" Grid.Column="3" Style="{StaticResource App.IconTile}" Width="26" Height="26" VerticalAlignment="Center" Margin="0,0,7,0">
+                                                        <ui:SymbolIcon Symbol="{Binding Glyph}" FontSize="13" Foreground="{DynamicResource App.TextSecondary}" />
+                                                    </Border>
+
+                                                    <!-- Label -->
+                                                    <StackPanel Grid.Row="0" Grid.Column="4" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <TextBlock Text="{Binding Label}" Style="{StaticResource App.Text.BodyStrong}" FontSize="12.5" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding KindText}" Style="{StaticResource App.Text.Mono}" FontSize="10" Foreground="{DynamicResource App.TextTertiary}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+
+                                                    <!-- Delay field -->
+                                                    <StackPanel Grid.Row="0" Grid.Column="5" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
+                                                        <TextBlock Text="{Binding DelayLabel}" Style="{StaticResource App.Text.Micro}" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                        <TextBox Width="54"
+                                                                 Height="26"
+                                                                 Padding="3,0"
+                                                                 FontSize="12"
+                                                                 TextAlignment="Center"
+                                                                 Text="{Binding DelayText, UpdateSourceTrigger=PropertyChanged}"
+                                                                 IsEnabled="{Binding CanEdit}"
+                                                                 controls:NumericInput.IsNumeric="True"
+                                                                 controls:NumericInput.AllowDecimal="True"
+                                                                 controls:Field.HasError="{Binding HasDelayError}"
+                                                                 GotKeyboardFocus="ActionField_GotFocus"
+                                                                 LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                                 AutomationProperties.Name="Delay before in milliseconds"
+                                                                 ToolTip="Delay before this action (ms)" />
+                                                    </StackPanel>
+
+                                                    <!-- Hold field (presses only) -->
+                                                    <StackPanel Grid.Row="0" Grid.Column="6" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0" Visibility="{Binding IsPress, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="HOLD" Style="{StaticResource App.Text.Micro}" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,4,0" />
+                                                        <TextBox Width="48"
+                                                                 Height="26"
+                                                                 Padding="3,0"
+                                                                 FontSize="12"
+                                                                 TextAlignment="Center"
+                                                                 Text="{Binding HoldText, UpdateSourceTrigger=PropertyChanged}"
+                                                                 IsEnabled="{Binding CanEdit}"
+                                                                 controls:NumericInput.IsNumeric="True"
+                                                                 controls:NumericInput.AllowDecimal="True"
+                                                                 controls:Field.HasError="{Binding HasHoldError}"
+                                                                 GotKeyboardFocus="ActionField_GotFocus"
+                                                                 LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                                 AutomationProperties.Name="Hold time in milliseconds"
+                                                                 ToolTip="How long the key or button is held down (ms)" />
+                                                    </StackPanel>
+
+                                                    <!-- Edit key / mouse button -->
+                                                    <Grid Grid.Row="0" Grid.Column="7" VerticalAlignment="Center" Margin="0,0,6,0">
+                                                        <Button Style="{StaticResource App.Button.Secondary}"
+                                                                Height="26"
+                                                                MinWidth="76"
+                                                                Padding="6,0"
+                                                                FontFamily="{StaticResource App.FontFamily.Mono}"
+                                                                FontSize="11"
+                                                                FontWeight="SemiBold"
+                                                                IsEnabled="{Binding CanEdit}"
+                                                                Click="KeyField_Click"
+                                                                Content="{Binding KeyFieldText}"
+                                                                Visibility="{Binding IsKeyAction, Converter={StaticResource BoolToVis}}"
+                                                                ToolTip="Click, then press the new key (Esc cancels; Shift/Ctrl/Alt are allowed)"
+                                                                AutomationProperties.Name="Edit key" />
+                                                        <ComboBox Style="{StaticResource App.ComboBox}"
+                                                                  Height="26"
+                                                                  MinHeight="26"
+                                                                  Width="94"
+                                                                  Padding="6,0,22,0"
+                                                                  FontSize="11.5"
+                                                                  IsEnabled="{Binding CanEdit}"
+                                                                  SelectedIndex="{Binding MouseButtonIndex, Mode=TwoWay}"
+                                                                  Visibility="{Binding IsMouseAction, Converter={StaticResource BoolToVis}}"
+                                                                  AutomationProperties.Name="Mouse button"
+                                                                  ToolTip="Mouse button for this action">
+                                                            <ComboBoxItem Content="Left" />
+                                                            <ComboBoxItem Content="Right" />
+                                                            <ComboBoxItem Content="Middle" />
+                                                            <ComboBoxItem Content="X1" />
+                                                            <ComboBoxItem Content="X2" />
+                                                        </ComboBox>
+                                                    </Grid>
+
+                                                    <!-- Duplicate -->
+                                                    <Button Grid.Row="0" Grid.Column="8" Style="{StaticResource App.Button.Icon}" Width="26" Height="26" Command="{Binding DuplicateCommand}" IsEnabled="{Binding CanEdit}" ToolTip="Duplicate action" AutomationProperties.Name="Duplicate action" VerticalAlignment="Center">
+                                                        <ui:SymbolIcon Symbol="Copy20" FontSize="13" />
+                                                    </Button>
+
+                                                    <!-- Delete -->
+                                                    <Button Grid.Row="0" Grid.Column="9" Style="{StaticResource App.Button.IconDanger}" Width="26" Height="26" Command="{Binding DeleteCommand}" IsEnabled="{Binding CanEdit}" ToolTip="Delete action" AutomationProperties.Name="Delete action" VerticalAlignment="Center">
+                                                        <ui:SymbolIcon Symbol="Delete20" FontSize="13" />
+                                                    </Button>
+
+                                                    <!-- Inline validation -->
+                                                    <StackPanel Grid.Row="1" Grid.Column="3" Grid.ColumnSpan="7" Margin="0,2,0,1">
+                                                        <TextBlock Text="{Binding DelayError}" Style="{StaticResource App.Text.Error}" Visibility="{Binding DelayError, Converter={StaticResource NullToVis}}" />
+                                                        <TextBlock Text="{Binding HoldError}" Style="{StaticResource App.Text.Error}" Visibility="{Binding HoldError, Converter={StaticResource NullToVis}}" />
+                                                    </StackPanel>
+
+                                                    <!-- Optional fixed coordinates for mouse press actions -->
+                                                    <StackPanel Grid.Row="2" Grid.Column="3" Grid.ColumnSpan="7" Orientation="Horizontal" Margin="0,0,0,4"
+                                                                Visibility="{Binding IsMousePress, Converter={StaticResource BoolToVis}}">
+                                                        <TextBlock Text="CLICK AT" Style="{StaticResource App.Text.Micro}" FontSize="9.5" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                                        <TextBox Width="56" Height="24" Padding="3,0" FontSize="11" TextAlignment="Center"
+                                                                 Text="{Binding FixedXText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}"
+                                                                 AutomationProperties.Name="Fixed click X coordinate" ToolTip="Blank = cursor." />
+                                                        <TextBlock Text="," VerticalAlignment="Center" Margin="3,0" />
+                                                        <TextBox Width="56" Height="24" Padding="3,0" FontSize="11" TextAlignment="Center"
+                                                                 Text="{Binding FixedYText, UpdateSourceTrigger=PropertyChanged}" IsEnabled="{Binding CanEdit}"
+                                                                 AutomationProperties.Name="Fixed click Y coordinate" />
+                                                        <Button Style="{StaticResource App.Button.Secondary}" Height="24" Padding="8,0" Margin="6,0,0,0" FontSize="11"
+                                                                IsEnabled="{Binding CanEdit}" Click="PickPoint_Click"
+                                                                Content="Pick on screen" AutomationProperties.Name="Pick click point on screen"
+                                                                ToolTip="Click anywhere on screen to capture that position" />
+                                                        <Button Style="{StaticResource App.Button.Ghost}" Height="24" Padding="6,0" Margin="4,0,0,0" FontSize="11"
+                                                                Command="{Binding UseCurrentCursorCommand}" IsEnabled="{Binding CanEdit}"
+                                                                Content="Use cursor" AutomationProperties.Name="Use current cursor as fixed click point" />
+                                                        <TextBlock Text="{Binding DataContext.FixedPointCaptureHint, RelativeSource={RelativeSource AncestorType=UserControl}}" Style="{StaticResource App.Text.Caption}" FontSize="10" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                                        <TextBlock Text="{Binding FixedPointError}" Style="{StaticResource App.Text.Error}" Margin="8,0,0,0" VerticalAlignment="Center" Visibility="{Binding FixedPointError, Converter={StaticResource NullToVis}}" />
+                                                    </StackPanel>
+                                                        </Grid>
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </StackPanel>
+
+                                <!-- Empty recorded macro -->
+                                <Border Style="{StaticResource App.Inset}" Margin="12,10,12,12" Padding="20,18" Visibility="{Binding TimelineEmpty, Converter={StaticResource BoolToVis}}">
+                                    <StackPanel HorizontalAlignment="Center">
+                                        <Border Style="{StaticResource App.IconTile}" Width="38" Height="38" HorizontalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="Timer24" FontSize="18" Foreground="{DynamicResource App.TextSecondary}" />
+                                        </Border>
+                                        <TextBlock Text="No actions yet" Style="{StaticResource App.Text.Subtitle}" HorizontalAlignment="Center" Margin="0,10,0,0" />
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Margin="0,12,0,0" HorizontalAlignment="Center" Command="{Binding InsertWaitCommand}" IsEnabled="{Binding InsertWaitEnabled}" AutomationProperties.Name="Insert a 500 millisecond wait">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Add20" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="Insert wait (500 ms)" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Hold-to-Repeat / Hold Key properties (no timeline) -->
+                            <StackPanel Margin="14,12,14,14" Visibility="{Binding ShowHoldProperties, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="HOLD PROPERTIES" Style="{StaticResource App.Text.Micro}" />
+
+                                <Border Style="{StaticResource App.Callout.Info}" Margin="0,10,0,0" Visibility="{Binding EditLockedNotice, Converter={StaticResource NullToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="Info20" FontSize="15" Foreground="{DynamicResource App.Info}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Text="{Binding EditLockedNotice}" Style="{StaticResource App.Text.Caption}" Foreground="{DynamicResource App.Info}" Margin="8,0,0,0" />
+                                    </Grid>
+                                </Border>
+
+                                <StackPanel Visibility="{Binding IsHoldSelected, Converter={StaticResource BoolToVis}}">
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="14" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="12" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Grid.Column="0" VerticalAlignment="Top">
+                                            <TextBlock Text="TARGET" Style="{StaticResource App.Text.Micro}" />
+                                            <Border Style="{StaticResource App.Keycap}" Margin="0,5,0,0" Padding="8,5" HorizontalAlignment="Left">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <ui:SymbolIcon Symbol="Key20" FontSize="13" Foreground="{DynamicResource App.TextSecondary}" VerticalAlignment="Center" />
+                                                    <TextBlock Text="{Binding HoldTargetText}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource App.TextPrimary}" Margin="5,0,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="HOLD INTERVAL (MS)" Style="{StaticResource App.Text.Micro}" />
+                                            <TextBox Margin="0,5,0,0"
+                                                     Text="{Binding HoldIntervalText, UpdateSourceTrigger=PropertyChanged}"
+                                                     IsEnabled="{Binding CanEditSelected}"
+                                                     LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                     controls:NumericInput.IsNumeric="True"
+                                                     controls:NumericInput.AllowDecimal="True"
+                                                     controls:Field.HasError="{Binding HasHoldIntervalError}"
+                                                     MaxLength="8"
+                                                     AutomationProperties.Name="Repeat interval in milliseconds" />
+                                            <TextBlock Text="{Binding HoldIntervalError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding HoldIntervalError, Converter={StaticResource NullToVis}}" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="4">
+                                            <TextBlock Text="BUTTON HOLD (MS)" Style="{StaticResource App.Text.Micro}" />
+                                            <TextBox Margin="0,5,0,0"
+                                                     Text="{Binding HoldHoldText, UpdateSourceTrigger=PropertyChanged}"
+                                                     IsEnabled="{Binding CanEditSelected}"
+                                                     LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                     controls:NumericInput.IsNumeric="True"
+                                                     controls:NumericInput.AllowDecimal="True"
+                                                     controls:Field.HasError="{Binding HasHoldHoldError}"
+                                                     MaxLength="8"
+                                                     AutomationProperties.Name="Hold time in milliseconds" />
+                                            <TextBlock Text="{Binding HoldHoldError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding HoldHoldError, Converter={StaticResource NullToVis}}" />
+                                        </StackPanel>
+                                    </Grid>
+
+                                    <TextBlock Text="{Binding HoldTemplateNote}" Style="{StaticResource App.Text.Caption}" Margin="0,8,0,0" />
+
+                                    <Border Style="{StaticResource App.Callout.Success}" Margin="0,10,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:SymbolIcon Symbol="ArrowRepeatAll20" FontSize="15" Foreground="{DynamicResource App.Running}" VerticalAlignment="Top" />
+                                            <TextBlock Grid.Column="1" Text="{Binding HoldSummary}" Style="{StaticResource App.Text.Body}" FontSize="12.5" Margin="8,0,0,0" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
+
+                                    <TextBlock Text="{Binding HoldTriggerHint}" Margin="0,8,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource App.Text.Caption}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HoldTriggerMissing}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+
+                                <StackPanel Visibility="{Binding IsHoldKeySelected, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="TARGET" Style="{StaticResource App.Text.Micro}" Margin="0,12,0,0" />
+                                    <Border Style="{StaticResource App.SegmentContainer}" Margin="0,6,0,0">
+                                        <UniformGrid Rows="1" Columns="2">
+                                            <RadioButton Style="{StaticResource App.Segment}" Content="Key" GroupName="HoldKeyTargetKind" IsChecked="{Binding HoldKeyIsKey, Mode=TwoWay}" AutomationProperties.Name="Hold key target is keyboard key" />
+                                            <RadioButton Style="{StaticResource App.Segment}" Content="Mouse button" GroupName="HoldKeyTargetKind" IsChecked="{Binding HoldKeyIsMouse, Mode=TwoWay}" AutomationProperties.Name="Hold key target is mouse button" />
+                                        </UniformGrid>
+                                    </Border>
+                                    <Button Style="{StaticResource App.Button.Secondary}" Height="30" MinWidth="110" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                            FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="12" FontWeight="SemiBold"
+                                            IsEnabled="{Binding CanEditSelected}"
+                                            Content="{Binding HoldKeyKeyFieldText}"
+                                            Click="HoldKeyField_Click"
+                                            Visibility="{Binding HoldKeyIsKey, Converter={StaticResource BoolToVis}}"
+                                            ToolTip="Click, then press the key to hold while the trigger is held (Esc cancels; Shift/Ctrl/Alt are allowed)"
+                                            AutomationProperties.Name="Hold key target key" />
+                                    <ComboBox Style="{StaticResource App.ComboBox}" Width="140" Height="30" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                              IsEnabled="{Binding CanEditSelected}"
+                                              SelectedIndex="{Binding HoldKeyMouseButtonIndex, Mode=TwoWay}"
+                                              Visibility="{Binding HoldKeyIsMouse, Converter={StaticResource BoolToVis}}"
+                                              AutomationProperties.Name="Hold key target mouse button">
+                                        <ComboBoxItem Content="Left" />
+                                        <ComboBoxItem Content="Right" />
+                                        <ComboBoxItem Content="Middle" />
+                                        <ComboBoxItem Content="X1" />
+                                        <ComboBoxItem Content="X2" />
+                                    </ComboBox>
+
+                                    <Border Style="{StaticResource App.Callout.Success}" Margin="0,10,0,0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <ui:SymbolIcon Symbol="Keyboard20" FontSize="15" Foreground="{DynamicResource App.Running}" VerticalAlignment="Top" />
+                                            <TextBlock Grid.Column="1" Text="{Binding HoldKeySummary}" Style="{StaticResource App.Text.Body}" FontSize="12.5" Margin="8,0,0,0" TextWrapping="Wrap" />
+                                        </Grid>
+                                    </Border>
+
+                                    <TextBlock Text="{Binding HoldKeyTriggerHint}" Margin="0,8,0,0">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock" BasedOn="{StaticResource App.Text.Caption}">
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding HoldKeyTriggerMissing}" Value="True">
+                                                        <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- ============================ Inspector pane ============================ -->
+                <StackPanel x:Name="InspectorPanel">
+                    <Border Style="{StaticResource App.Pane}">
+                        <StackPanel>
+                            <Border Padding="12,10">
+                                <TextBlock Text="INSPECTOR" Style="{StaticResource App.Text.Micro}" />
+                            </Border>
+                            <Border Style="{StaticResource App.DividerLine}" />
+
+                            <TextBlock Text="Select a macro to edit." Style="{StaticResource App.Text.Caption}" Margin="12,10,12,12" Visibility="{Binding HasNoSelectedMacro, Converter={StaticResource BoolToVis}}" />
+
+                            <StackPanel Visibility="{Binding HasSelectedMacro, Converter={StaticResource BoolToVis}}">
+                                <Border Style="{StaticResource App.Callout.Warning}" Margin="10,10,10,0" Visibility="{Binding EditLockedNotice, Converter={StaticResource NullToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="Warning20" FontSize="15" Foreground="{DynamicResource App.Warning}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Text="{Binding EditLockedNotice}" Style="{StaticResource App.Text.Caption}" Foreground="{DynamicResource App.TextPrimary}" Margin="8,0,0,0" />
+                                    </Grid>
+                                </Border>
+
+                                <!-- MACRO -->
+                                <StackPanel Margin="12,12,12,12">
+                                    <TextBlock Text="MACRO" Style="{StaticResource App.Text.Micro}" />
+                                    <TextBlock Text="Name" Style="{StaticResource App.Text.FieldLabel}" Margin="0,8,0,5" />
+                                    <TextBox Text="{Binding MacroName, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding CanEditSelected}"
+                                             LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                             controls:Field.HasError="{Binding HasMacroNameError}"
+                                             MaxLength="80"
+                                             AutomationProperties.Name="Macro name" />
+                                    <TextBlock Text="{Binding MacroNameError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding MacroNameError, Converter={StaticResource NullToVis}}" />
+
+                                    <TextBlock Text="Description (optional)" Style="{StaticResource App.Text.FieldLabel}" Margin="0,10,0,5" />
+                                    <TextBox Style="{StaticResource App.TextBox.Multiline}"
+                                             Text="{Binding MacroDescription, UpdateSourceTrigger=PropertyChanged}"
+                                             IsEnabled="{Binding CanEditSelected}"
+                                             LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                             controls:Field.HasError="{Binding HasMacroDescriptionError}"
+                                             MaxLength="320"
+                                             AutomationProperties.Name="Macro description" />
+                                    <TextBlock Text="{Binding MacroDescriptionError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding MacroDescriptionError, Converter={StaticResource NullToVis}}" />
+                                </StackPanel>
+
+                                <Border Style="{StaticResource App.DividerLine}" />
+
+                                <!-- TRIGGER -->
+                                <StackPanel Margin="12,12,12,12">
+                                    <TextBlock Text="TRIGGER HOTKEYS" Style="{StaticResource App.Text.Micro}" />
+                                    <ItemsControl ItemsSource="{Binding SelectedMacro.TriggerSlots}" Focusable="False" Margin="0,4,0,0">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <StackPanel Margin="0,4,0,0">
+                                                    <TextBlock Text="{Binding Title}" Style="{StaticResource App.Text.FieldLabel}" Margin="0,0,0,4" />
+                                                    <Grid>
+                                                        <Grid.ColumnDefinitions>
+                                                            <ColumnDefinition Width="*" />
+                                                            <ColumnDefinition Width="Auto" />
+                                                        </Grid.ColumnDefinitions>
+                                                        <controls:HotkeyCaptureBox Grid.Column="0" Slot="{Binding Slot}" HorizontalAlignment="Stretch" />
+                                                        <Button Grid.Column="1" Style="{StaticResource App.Button.IconDanger}" Width="30" Height="30" Margin="6,0,0,0"
+                                                                Command="{Binding RemoveCommand}" ToolTip="{Binding RemoveToolTip}" AutomationProperties.Name="{Binding RemoveToolTip}">
+                                                            <ui:SymbolIcon Symbol="Delete20" FontSize="13" />
+                                                        </Button>
+                                                    </Grid>
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                    <Button Style="{StaticResource App.Button.Secondary}" Height="28" Padding="8,0" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                            Command="{Binding AddTriggerCommand}" IsEnabled="{Binding CanEditSelected}"
+                                            AutomationProperties.Name="Add another trigger hotkey">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Add20" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Text="Add trigger" Margin="5,0,0,0" FontSize="12" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Text="{Binding TriggerDescription}" Style="{StaticResource App.Text.Caption}" Margin="0,7,0,0" />
+                                    <TextBlock Text="{Binding TriggerHelpText}" Style="{StaticResource App.Text.Caption}" Foreground="{DynamicResource App.TextTertiary}" TextWrapping="Wrap" Margin="0,5,0,0" />
+
+                                    <!-- Recorded macros only: tap to use Playback mode, or hold to run repeatedly -->
+                                    <StackPanel Margin="0,10,0,0" Visibility="{Binding IsRecordedSelected, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="WHEN TRIGGERED" Style="{StaticResource App.Text.Micro}" />
+                                        <Border Style="{StaticResource App.SegmentContainer}" Margin="0,6,0,0" IsEnabled="{Binding CanEditSelected}">
+                                            <UniformGrid Rows="1" Columns="2">
+                                                <RadioButton Style="{StaticResource App.Segment}" Content="Tap" GroupName="TriggerMode" IsChecked="{Binding IsTapToRun, Mode=TwoWay}" AutomationProperties.Name="Tap to play or stop" ToolTip="Play/stop using Playback mode." />
+                                                <RadioButton Style="{StaticResource App.Segment}" Content="Hold to run" GroupName="TriggerMode" IsChecked="{Binding IsHoldToRun, Mode=TwoWay}" AutomationProperties.Name="Hold to run repeatedly" ToolTip="Repeat while held; releasing finishes the pass." />
+                                            </UniformGrid>
+                                        </Border>
+                                        <TextBlock Text="{Binding HoldToRunCaption}" Style="{StaticResource App.Text.Caption}" TextWrapping="Wrap" Margin="0,6,0,0" Visibility="{Binding IsHoldToRun, Converter={StaticResource BoolToVis}}" />
+                                    </StackPanel>
+                                </StackPanel>
+
+                                <!-- PLAYBACK (recorded) -->
+                                <Border Style="{StaticResource App.DividerLine}" Visibility="{Binding IsRecordedSelected, Converter={StaticResource BoolToVis}}" />
+                                <StackPanel Margin="12,12,12,12" Visibility="{Binding IsRecordedSelected, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="PLAYBACK" Style="{StaticResource App.Text.Micro}" />
+                                    <Border Style="{StaticResource App.SegmentContainer}" Margin="0,8,0,0" IsEnabled="{Binding CanEditSelected}">
+                                        <UniformGrid Rows="1" Columns="3">
+                                            <RadioButton Style="{StaticResource App.Segment}" Content="Once" GroupName="PlaybackMode" IsChecked="{Binding IsPlaybackOnce, Mode=TwoWay}" AutomationProperties.Name="Play once" />
+                                            <RadioButton Style="{StaticResource App.Segment}" Content="Repeat N" GroupName="PlaybackMode" IsChecked="{Binding IsPlaybackRepeat, Mode=TwoWay}" AutomationProperties.Name="Repeat a number of times" />
+                                            <RadioButton Style="{StaticResource App.Segment}" Content="Loop" GroupName="PlaybackMode" IsChecked="{Binding IsPlaybackLoop, Mode=TwoWay}" AutomationProperties.Name="Loop until stopped" />
+                                        </UniformGrid>
+                                    </Border>
+
+                                    <StackPanel Margin="0,10,0,0" Visibility="{Binding IsPlaybackRepeat, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="REPEAT COUNT" Style="{StaticResource App.Text.Micro}" />
+                                        <TextBox Margin="0,5,0,0"
+                                                 Text="{Binding RepeatCountText, UpdateSourceTrigger=PropertyChanged}"
+                                                 IsEnabled="{Binding CanEditSelected}"
+                                                 LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                 controls:NumericInput.IsNumeric="True"
+                                                 controls:Field.HasError="{Binding HasRepeatCountError}"
+                                                 MaxLength="7"
+                                                 AutomationProperties.Name="Repeat count" />
+                                        <TextBlock Text="{Binding RepeatCountError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding RepeatCountError, Converter={StaticResource NullToVis}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Margin="0,10,0,0" Visibility="{Binding ShowLoopGap, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="LOOP GAP (MS)" Style="{StaticResource App.Text.Micro}" />
+                                        <TextBox Margin="0,5,0,0"
+                                                 Text="{Binding LoopGapText, UpdateSourceTrigger=PropertyChanged}"
+                                                 IsEnabled="{Binding CanEditSelected}"
+                                                 LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                 controls:NumericInput.IsNumeric="True"
+                                                 controls:NumericInput.AllowDecimal="True"
+                                                 controls:Field.HasError="{Binding HasLoopGapError}"
+                                                 MaxLength="8"
+                                                 AutomationProperties.Name="Loop gap in milliseconds" />
+                                        <TextBlock Text="{Binding LoopGapError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding LoopGapError, Converter={StaticResource NullToVis}}" />
+                                    </StackPanel>
+
+                                    <StackPanel Margin="0,10,0,0">
+                                        <TextBlock Text="PLAYBACK SPEED" Style="{StaticResource App.Text.Micro}" />
+                                        <Grid Margin="0,5,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Button Grid.Column="0" Style="{StaticResource App.Button.Icon}" Width="30" Height="32" Command="{Binding SpeedDownCommand}" IsEnabled="{Binding CanEditSelected}" ToolTip="Slower by 0.05×" AutomationProperties.Name="Decrease playback speed">
+                                                <ui:SymbolIcon Symbol="Subtract20" FontSize="13" />
+                                            </Button>
+                                            <TextBox Grid.Column="1" Width="62" Margin="4,0"
+                                                     Text="{Binding PlaybackSpeedText, UpdateSourceTrigger=PropertyChanged}"
+                                                     IsEnabled="{Binding CanEditSelected}"
+                                                     LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                     controls:NumericInput.IsNumeric="True"
+                                                     controls:NumericInput.AllowDecimal="True"
+                                                     controls:Field.HasError="{Binding HasPlaybackSpeedError}"
+                                                     TextAlignment="Center"
+                                                     MaxLength="5"
+                                                     AutomationProperties.Name="Playback speed" />
+                                            <Button Grid.Column="2" Style="{StaticResource App.Button.Icon}" Width="30" Height="32" Command="{Binding SpeedUpCommand}" IsEnabled="{Binding CanEditSelected}" ToolTip="Faster by 0.05×" AutomationProperties.Name="Increase playback speed">
+                                                <ui:SymbolIcon Symbol="Add20" FontSize="13" />
+                                            </Button>
+                                            <TextBlock Grid.Column="3" Text="×" Style="{StaticResource App.Text.Mono}" VerticalAlignment="Center" Margin="6,0,0,0" />
+                                        </Grid>
+                                        <UniformGrid Rows="1" Columns="4" Margin="0,6,0,0">
+                                            <Button Style="{StaticResource App.Button.Secondary}" Height="24" Padding="4,0" FontSize="11" FontFamily="{StaticResource App.FontFamily.Mono}" Content="0.5×" Command="{Binding SetSpeedCommand}" CommandParameter="0.5" IsEnabled="{Binding CanEditSelected}" Margin="0,0,4,0" AutomationProperties.Name="Set playback speed 0.5x" />
+                                            <Button Style="{StaticResource App.Button.Secondary}" Height="24" Padding="4,0" FontSize="11" FontFamily="{StaticResource App.FontFamily.Mono}" Content="1×" Command="{Binding SetSpeedCommand}" CommandParameter="1" IsEnabled="{Binding CanEditSelected}" Margin="0,0,4,0" AutomationProperties.Name="Set playback speed 1x" />
+                                            <Button Style="{StaticResource App.Button.Secondary}" Height="24" Padding="4,0" FontSize="11" FontFamily="{StaticResource App.FontFamily.Mono}" Content="1.5×" Command="{Binding SetSpeedCommand}" CommandParameter="1.5" IsEnabled="{Binding CanEditSelected}" Margin="0,0,4,0" AutomationProperties.Name="Set playback speed 1.5x" />
+                                            <Button Style="{StaticResource App.Button.Secondary}" Height="24" Padding="4,0" FontSize="11" FontFamily="{StaticResource App.FontFamily.Mono}" Content="2×" Command="{Binding SetSpeedCommand}" CommandParameter="2" IsEnabled="{Binding CanEditSelected}" AutomationProperties.Name="Set playback speed 2x" />
+                                        </UniformGrid>
+                                        <TextBlock Text="{Binding PlaybackSpeedError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding PlaybackSpeedError, Converter={StaticResource NullToVis}}" />
+                                    </StackPanel>
+
+                                    <Border Style="{StaticResource App.Inset}" Margin="0,10,0,0" Padding="8,6">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Clock20" FontSize="13" Foreground="{DynamicResource App.TextSecondary}" VerticalAlignment="Top" Margin="0,1,6,0" />
+                                            <TextBlock Text="{Binding DurationSummary}" Style="{StaticResource App.Text.Mono}" Foreground="{DynamicResource App.TextPrimary}" TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Border>
+                                    <TextBlock Text="{Binding PlaybackError}" Style="{StaticResource App.Text.Error}" Margin="0,7,0,0" Visibility="{Binding PlaybackError, Converter={StaticResource NullToVis}}" />
+                                </StackPanel>
+
+                                <!-- HOLD-TO-REPEAT -->
+                                <Border Style="{StaticResource App.DividerLine}" Visibility="{Binding IsHoldSelected, Converter={StaticResource BoolToVis}}" />
+                                <StackPanel Margin="12,12,12,12" Visibility="{Binding IsHoldSelected, Converter={StaticResource BoolToVis}}">
+                                    <TextBlock Text="HOLD-TO-REPEAT" Style="{StaticResource App.Text.Micro}" />
+                                    <StackPanel Margin="0,8,0,0">
+                                        <TextBlock Text="HOLD INTERVAL (MS)" Style="{StaticResource App.Text.Micro}" />
+                                        <TextBox Margin="0,5,0,0"
+                                                 Text="{Binding HoldIntervalText, UpdateSourceTrigger=PropertyChanged}"
+                                                 IsEnabled="{Binding CanEditSelected}"
+                                                 LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                 controls:NumericInput.IsNumeric="True"
+                                                 controls:NumericInput.AllowDecimal="True"
+                                                 controls:Field.HasError="{Binding HasHoldIntervalError}"
+                                                 MaxLength="8"
+                                                 AutomationProperties.Name="Hold-to-repeat interval in milliseconds" />
+                                        <TextBlock Text="{Binding HoldIntervalError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding HoldIntervalError, Converter={StaticResource NullToVis}}" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,10,0,0">
+                                        <TextBlock Text="BUTTON HOLD (MS)" Style="{StaticResource App.Text.Micro}" />
+                                        <TextBox Margin="0,5,0,0"
+                                                 Text="{Binding HoldHoldText, UpdateSourceTrigger=PropertyChanged}"
+                                                 IsEnabled="{Binding CanEditSelected}"
+                                                 LostKeyboardFocus="EditField_LostKeyboardFocus"
+                                                 controls:NumericInput.IsNumeric="True"
+                                                 controls:NumericInput.AllowDecimal="True"
+                                                 controls:Field.HasError="{Binding HasHoldHoldError}"
+                                                 MaxLength="8"
+                                                 AutomationProperties.Name="Hold-to-repeat hold time in milliseconds" />
+                                        <TextBlock Text="{Binding HoldHoldError}" Style="{StaticResource App.Text.Error}" Margin="0,5,0,0" Visibility="{Binding HoldHoldError, Converter={StaticResource NullToVis}}" />
+                                    </StackPanel>
+                                    <TextBlock Text="{Binding HoldTemplateNote}" Style="{StaticResource App.Text.Caption}" Margin="0,8,0,0" />
+                                </StackPanel>
+
+                                <!-- MANAGE -->
+                                <Border Style="{StaticResource App.DividerLine}" />
+                                <StackPanel Margin="12,12,12,14">
+                                    <TextBlock Text="MANAGE" Style="{StaticResource App.Text.Micro}" />
+                                    <UniformGrid Rows="1" Columns="2" Margin="0,8,0,0">
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Margin="0,0,4,0" Command="{Binding DuplicateMacroCommand}" AutomationProperties.Name="Duplicate macro">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="Copy20" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="Duplicate" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Margin="4,0,0,0" Command="{Binding ExportMacroCommand}" AutomationProperties.Name="Export macro">
+                                            <StackPanel Orientation="Horizontal">
+                                                <ui:SymbolIcon Symbol="ArrowExportLtr20" FontSize="13" VerticalAlignment="Center" />
+                                                <TextBlock Text="Export" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                            </StackPanel>
+                                        </Button>
+                                    </UniformGrid>
+                                    <Button Style="{StaticResource App.Button.DangerGhost}" Height="30" FontSize="12" Margin="0,8,0,0" HorizontalAlignment="Stretch" Command="{Binding DeleteMacroCommand}" AutomationProperties.Name="Delete macro">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Delete20" FontSize="13" VerticalAlignment="Center" />
+                                            <TextBlock Text="Delete macro" Margin="6,0,0,0" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </StackPanel>
+        </ScrollViewer>
+
+        <!-- Independent inspector scroll pane (wide layout) -->
+        <ScrollViewer x:Name="InspectorScroll" Grid.Row="1" Grid.Column="4" Style="{StaticResource App.ScrollViewer}" Visibility="Collapsed" />
+    </Grid>
+</UserControl>

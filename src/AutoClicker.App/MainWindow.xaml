@@ -1,0 +1,1026 @@
+<ui:FluentWindow x:Class="AutoClicker.App.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:controls="clr-namespace:AutoClicker.App.Controls"
+                 xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                 xmlns:views="clr-namespace:AutoClicker.App.Views"
+                 Title="Keyline"
+                 Width="1120"
+                 Height="740"
+                 MinWidth="720"
+                 MinHeight="480"
+                 WindowStartupLocation="Manual"
+                 WindowBackdropType="Mica"
+                 WindowCornerPreference="Round"
+                 ExtendsContentIntoTitleBar="True"
+                 Icon="pack://application:,,,/Assets/app.ico"
+                 Background="{DynamicResource App.ShellBackground}"
+                 PreviewKeyDown="Window_PreviewKeyDown"
+                 SizeChanged="Window_SizeChanged"
+                 Closing="Window_Closing"
+                 Loaded="Window_Loaded">
+
+    <ui:FluentWindow.Resources>
+        <Style x:Key="App.PaletteItemInteractive" TargetType="ListBoxItem" BasedOn="{StaticResource App.PaletteItem}">
+            <EventSetter Event="MouseMove" Handler="PaletteItem_MouseMove" />
+            <EventSetter Event="PreviewMouseLeftButtonUp" Handler="PaletteItem_MouseLeftButtonUp" />
+        </Style>
+
+        <!-- Shortcut cheat-sheet local styles (Shell-owned, kept out of Themes/Controls.xaml) -->
+        <Style x:Key="Shell.ShortcutSection" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource App.PanelInset}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource App.Border}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource App.Radius.Inner}" />
+            <Setter Property="Padding" Value="12,10,12,10" />
+            <Setter Property="Margin" Value="0,0,0,10" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
+        </Style>
+        <Style x:Key="Shell.ShortcutKey" TargetType="Border" BasedOn="{StaticResource App.Keycap}">
+            <Setter Property="Padding" Value="6,2" />
+            <Setter Property="Margin" Value="0,0,4,4" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+        </Style>
+        <Style x:Key="Shell.ShortcutKeyText" TargetType="TextBlock" BasedOn="{StaticResource App.Text.Keycap}">
+            <Setter Property="FontSize" Value="10.5" />
+        </Style>
+        <Style x:Key="Shell.ShortcutDesc" TargetType="TextBlock" BasedOn="{StaticResource App.Text.Body}">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="LineHeight" Value="16" />
+        </Style>
+        <Style x:Key="Shell.ShortcutHint" TargetType="TextBlock" BasedOn="{StaticResource App.Text.Caption}">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="Margin" Value="0,2,0,0" />
+            <Setter Property="LineHeight" Value="15" />
+        </Style>
+        <Style x:Key="Shell.ShortcutRowKeys" TargetType="WrapPanel">
+            <Setter Property="Orientation" Value="Horizontal" />
+            <Setter Property="VerticalAlignment" Value="Top" />
+            <Setter Property="Margin" Value="0,1,8,0" />
+        </Style>
+    </ui:FluentWindow.Resources>
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- ============================ Title bar ============================ -->
+        <ui:TitleBar Grid.Row="0"
+                     Title="Keyline"
+                     ShowHelp="False"
+                     Padding="12,0,6,0">
+            <ui:TitleBar.Header>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Image Source="pack://application:,,,/Assets/app.ico"
+                           Width="16"
+                           Height="16"
+                           VerticalAlignment="Center"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                    <TextBlock Text="Keyline" FontWeight="SemiBold" FontSize="13.5" Margin="8,0,0,0" VerticalAlignment="Center" />
+                    <TextBlock Text="WORKBENCH" Style="{StaticResource App.Text.Micro}" FontSize="10" Foreground="{DynamicResource App.TextTertiary}" Margin="6,1,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+            </ui:TitleBar.Header>
+
+            <ui:TitleBar.TrailingContent>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,6,0">
+                    <TextBlock Text="PROFILE" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <ComboBox x:Name="ProfileCombo"
+                              Style="{StaticResource App.ComboBox}"
+                              Width="150"
+                              Height="28"
+                              MinHeight="28"
+                              Padding="8,0,26,0"
+                              VerticalAlignment="Center"
+                              ItemsSource="{Binding Profiles}"
+                              SelectedItem="{Binding SelectedProfile, Mode=TwoWay}"
+                              AutomationProperties.Name="Active profile"
+                              ToolTip="Switch profile">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button x:Name="ProfileMenuButton"
+                            Style="{StaticResource App.Button.Icon}"
+                            Width="26"
+                            Height="28"
+                            Margin="2,0,0,0"
+                            Click="ProfileMenuButton_Click"
+                            ToolTip="Profile actions"
+                            AutomationProperties.Name="Profile actions">
+                        <ui:SymbolIcon Symbol="MoreHorizontal20" FontSize="15" />
+                        <Button.ContextMenu>
+                            <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                <MenuItem Header="New profile…" Command="{Binding NewProfileCommand}" />
+                                <MenuItem Header="Duplicate profile" Command="{Binding DuplicateProfileCommand}" />
+                                <MenuItem Header="Rename profile…" Command="{Binding RenameProfileCommand}" />
+                                <Separator />
+                                <MenuItem Header="Export profile…" Command="{Binding ExportProfileCommand}" />
+                                <MenuItem Header="Import profile bundle…" Command="{Binding ImportProfileCommand}" />
+                                <Separator />
+                                <MenuItem Header="Delete profile…" Command="{Binding DeleteProfileCommand}" />
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                    </Button>
+                </StackPanel>
+            </ui:TitleBar.TrailingContent>
+        </ui:TitleBar>
+
+        <!-- ============================ Editor tab strip ============================ -->
+        <Border Grid.Row="1"
+                Background="{DynamicResource App.ChromeBackground}"
+                BorderBrush="{DynamicResource App.Border}"
+                BorderThickness="0,0,0,1"
+                Padding="6,0,10,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Stretch">
+                    <RadioButton Style="{StaticResource App.Tab}"
+                                 GroupName="MainTabs"
+                                 IsChecked="{Binding IsClickerTab, Mode=TwoWay}"
+                                 AutomationProperties.Name="Auto Clicker tab"
+                                 ToolTip="Auto Clicker (Ctrl+1)">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="CursorClick20" FontSize="15" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock Text="Auto Clicker" VerticalAlignment="Center" />
+                            <Ellipse Width="6" Height="6" Margin="7,0,0,0" VerticalAlignment="Center"
+                                     Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                     Visibility="{Binding ShowClickerTabDot, Converter={StaticResource BoolToVis}}" />
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource App.Tab}"
+                                 GroupName="MainTabs"
+                                 IsChecked="{Binding IsMacroTab, Mode=TwoWay}"
+                                 AutomationProperties.Name="Macro tab"
+                                 ToolTip="Macro (Ctrl+2)">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Keyboard20" FontSize="15" VerticalAlignment="Center" Margin="0,0,7,0" />
+
+                            <!-- Idle label + live dot -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Visibility="{Binding ShowMacroTabLabel, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="Macro" VerticalAlignment="Center" />
+                                <Ellipse Width="6" Height="6" Margin="7,0,0,0" VerticalAlignment="Center"
+                                         Fill="{DynamicResource AccentFillColorDefaultBrush}"
+                                         Visibility="{Binding ShowMacroTabDot, Converter={StaticResource BoolToVis}}" />
+                            </StackPanel>
+
+                            <!-- Recording chrome: red dot + REC mm:ss (live) -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Visibility="{Binding IsRecording, Converter={StaticResource BoolToVis}}">
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource App.Danger}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding RecChromeText}"
+                                           FontFamily="{StaticResource App.FontFamily.Mono}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource App.Danger}"
+                                           Margin="6,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <!-- Pre-roll chrome: amber dot + PRE-ROLL x.xs -->
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                                        Visibility="{Binding IsRecordingPreRoll, Converter={StaticResource BoolToVis}}">
+                                <Ellipse Width="7" Height="7" Fill="{DynamicResource App.Warning}" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding PreRollChromeText}"
+                                           FontFamily="{StaticResource App.FontFamily.Mono}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold"
+                                           Foreground="{DynamicResource App.Warning}"
+                                           Margin="6,0,0,0"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </StackPanel>
+                    </RadioButton>
+                    <RadioButton Style="{StaticResource App.Tab}"
+                                 GroupName="MainTabs"
+                                 IsChecked="{Binding IsSettingsTab, Mode=TwoWay}"
+                                 AutomationProperties.Name="Settings tab"
+                                 ToolTip="Settings (Ctrl+3)">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Settings20" FontSize="15" VerticalAlignment="Center" Margin="0,0,7,0" />
+                            <TextBlock Text="Settings" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </RadioButton>
+                </StackPanel>
+
+                <!-- Command palette trigger -->
+                <Button Grid.Column="2"
+                        Style="{StaticResource App.Button.Secondary}"
+                        Height="28"
+                        Padding="8,0"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center"
+                        Command="{Binding OpenCommandPaletteCommand}"
+                        AutomationProperties.Name="Open command palette"
+                        ToolTip="Open the command palette (Ctrl+K)">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Search20" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="Commands" FontSize="12" FontWeight="Medium" Margin="6,0,0,0" VerticalAlignment="Center" />
+                        <Border Background="{DynamicResource App.ChipBackground}" BorderBrush="{DynamicResource App.ChipBorder}" BorderThickness="1" CornerRadius="4" Padding="5,1" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Ctrl+K" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" Foreground="{DynamicResource App.TextTertiary}" />
+                        </Border>
+                    </StackPanel>
+                </Button>
+
+                <Border Grid.Column="3" Style="{StaticResource App.PillBorder}" Margin="0,0,8,0">
+                    <StackPanel Orientation="Horizontal">
+                        <Ellipse Style="{StaticResource App.PillDot}" />
+                        <TextBlock Text="{Binding StatusPillText}" Style="{StaticResource App.PillText}" Margin="6,0,0,0" MaxWidth="150" />
+                    </StackPanel>
+                </Border>
+
+                <Button Grid.Column="4"
+                        Style="{StaticResource App.Button.StopAll}"
+                        Command="{Binding StopAllCommand}"
+                        AutomationProperties.Name="Stop all automation"
+                        ToolTip="Stop all automation and release held inputs">
+                    <StackPanel Orientation="Horizontal">
+                        <ui:SymbolIcon Symbol="Stop20" FontSize="13" VerticalAlignment="Center" />
+                        <TextBlock Text="Stop All" Margin="5,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- ============================ Content ============================ -->
+        <Grid Grid.Row="2" Background="{DynamicResource App.Canvas}" ClipToBounds="True">
+            <views:ClickerView DataContext="{Binding Clicker}"
+                               Visibility="{Binding DataContext.IsClickerTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+            <views:MacroView DataContext="{Binding Macro}"
+                             Visibility="{Binding DataContext.IsMacroTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+            <views:SettingsView DataContext="{Binding Preferences}"
+                                Visibility="{Binding DataContext.IsSettingsTab, RelativeSource={RelativeSource AncestorType=Window}, Converter={StaticResource BoolToVis}}" />
+        </Grid>
+
+        <!-- ============================ Status bar ============================ -->
+        <Border Grid.Row="3"
+                Height="28"
+                Background="{DynamicResource App.StatusBarBackground}"
+                BorderBrush="{DynamicResource App.Divider}"
+                BorderThickness="0,1,0,0">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,10,0">
+                    <Ellipse Style="{StaticResource App.PillDot}" />
+                    <TextBlock Text="{Binding ActiveModeText}" Style="{StaticResource App.Text.MonoStrong}" FontSize="11" Margin="6,0,0,0" VerticalAlignment="Center" />
+                </StackPanel>
+
+                <TextBlock Grid.Column="1"
+                           Text="{Binding TriggerHint}"
+                           Style="{StaticResource App.Text.Mono}"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis"
+                           Margin="4,0,10,0" />
+
+                <Border Grid.Column="2" BorderBrush="{DynamicResource App.Divider}" BorderThickness="1,0,0,0" Padding="10,0">
+                    <TextBlock Text="{Binding ContextProfileName}" Style="{StaticResource App.Text.Mono}" FontSize="11" VerticalAlignment="Center" MaxWidth="150" TextTrimming="CharacterEllipsis" />
+                </Border>
+                <Border Grid.Column="3" BorderBrush="{DynamicResource App.Divider}" BorderThickness="1,0,0,0" Padding="10,0">
+                    <TextBlock Text="{Binding ContextSaveState}" Style="{StaticResource App.Text.Mono}" FontSize="11" VerticalAlignment="Center" />
+                </Border>
+                <Border Grid.Column="4" BorderBrush="{DynamicResource App.Divider}" BorderThickness="1,0,0,0" Padding="10,0">
+                    <TextBlock Text="{Binding ThemeName}" Style="{StaticResource App.Text.Mono}" FontSize="11" VerticalAlignment="Center" />
+                </Border>
+                <Border Grid.Column="5" BorderBrush="{DynamicResource App.Divider}" BorderThickness="1,0,0,0" Padding="10,0">
+                    <TextBlock Text="{Binding ContextHudOrMacro}" Style="{StaticResource App.Text.Mono}" FontSize="11" VerticalAlignment="Center" />
+                </Border>
+            </Grid>
+        </Border>
+
+        <!-- ============================ Toasts ============================ -->
+        <ItemsControl Grid.Row="1"
+                      Grid.RowSpan="3"
+                      ItemsSource="{Binding Toasts}"
+                      HorizontalAlignment="Right"
+                      VerticalAlignment="Bottom"
+                      Margin="0,0,16,40"
+                      MaxWidth="440">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                    <Border Style="{StaticResource App.ToastCard}" Loaded="Toast_Loaded" Margin="0,8,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <ui:SymbolIcon Grid.Column="0" FontSize="16" VerticalAlignment="Top" Margin="0,1,0,0">
+                                <ui:SymbolIcon.Style>
+                                    <Style TargetType="ui:SymbolIcon">
+                                        <Setter Property="Symbol" Value="Info20" />
+                                        <Setter Property="Foreground" Value="{DynamicResource App.Info}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Success">
+                                                <Setter Property="Symbol" Value="CheckmarkCircle20" />
+                                                <Setter Property="Foreground" Value="{DynamicResource App.Running}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Warning">
+                                                <Setter Property="Symbol" Value="Warning20" />
+                                                <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Kind}" Value="Error">
+                                                <Setter Property="Symbol" Value="ErrorCircle20" />
+                                                <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:SymbolIcon.Style>
+                            </ui:SymbolIcon>
+                            <TextBlock Grid.Column="1"
+                                       Text="{Binding Message}"
+                                       Style="{StaticResource App.Text.Body}"
+                                       FontSize="13"
+                                       TextWrapping="Wrap"
+                                       Margin="9,0,8,0"
+                                       VerticalAlignment="Center" />
+                            <Button Grid.Column="2"
+                                    Style="{StaticResource App.Button.Icon}"
+                                    Width="24"
+                                    Height="24"
+                                    VerticalAlignment="Top"
+                                    Command="{Binding DataContext.DismissToastCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                    CommandParameter="{Binding}"
+                                    ToolTip="Dismiss"
+                                    AutomationProperties.Name="Dismiss notification">
+                                <ui:SymbolIcon Symbol="Dismiss16" FontSize="11" />
+                            </Button>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- ============================ Command palette ============================ -->
+        <Grid Grid.Row="0" Grid.RowSpan="4" Visibility="{Binding CommandPalette.IsOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="{DynamicResource App.Scrim}" MouseLeftButtonDown="PaletteScrim_MouseLeftButtonDown" />
+            <Border Style="{StaticResource App.FloatingPanel}"
+                    Width="640"
+                    MaxHeight="420"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Top"
+                    Margin="24,96,24,24">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="6,6,6,0">
+                        <TextBox x:Name="PaletteSearchBox"
+                                 Text="{Binding CommandPalette.Query, UpdateSourceTrigger=PropertyChanged}"
+                                 Height="42"
+                                 FontSize="14"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 Padding="32,0,10,0"
+                                 AutomationProperties.Name="Search commands" />
+                        <ui:SymbolIcon Symbol="Search20" FontSize="16" Foreground="{DynamicResource App.TextTertiary}" HorizontalAlignment="Left" VerticalAlignment="Center" Margin="11,0,0,0" IsHitTestVisible="False" />
+                        <TextBlock Text="Search commands…"
+                                   Foreground="{DynamicResource App.TextTertiary}"
+                                   FontSize="14"
+                                   VerticalAlignment="Center"
+                                   Margin="34,0,0,0"
+                                   IsHitTestVisible="False"
+                                   Visibility="{Binding CommandPalette.HasQuery, Converter={StaticResource BoolToVis}, ConverterParameter=Invert}" />
+                    </Grid>
+
+                    <Border Grid.Row="1" Style="{StaticResource App.DividerLine}" Margin="0,2,0,0" />
+
+                    <Grid Grid.Row="2">
+                        <ListBox x:Name="PaletteList"
+                                 Style="{StaticResource App.ListBox}"
+                                 Focusable="False"
+                                 VirtualizingPanel.IsVirtualizing="False"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                                 ItemsSource="{Binding CommandPalette.Items}"
+                                 SelectedItem="{Binding CommandPalette.SelectedItem, Mode=TwoWay}"
+                                 ItemContainerStyle="{StaticResource App.PaletteItemInteractive}"
+                                 Margin="4,4,4,4"
+                                 MaxHeight="310"
+                                 AutomationProperties.Name="Commands">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="0,0,12,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0" Style="{StaticResource App.IconTile}" Width="26" Height="26" VerticalAlignment="Center">
+                                            <ui:SymbolIcon Symbol="{Binding Glyph}" FontSize="14" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        </Border>
+                                        <Border Grid.Column="1" Margin="9,0,8,0" VerticalAlignment="Center" ClipToBounds="True">
+                                            <ItemsControl ItemsSource="{Binding TitleSpans}" Focusable="False" IsHitTestVisible="False">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <StackPanel Orientation="Horizontal" />
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <TextBlock Text="{Binding Text}">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource App.Text.Subtitle}">
+                                                                    <Setter Property="FontWeight" Value="Medium" />
+                                                                    <Setter Property="Foreground" Value="{DynamicResource App.TextPrimary}" />
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsMatch}" Value="True">
+                                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                                            <Setter Property="FontWeight" Value="SemiBold" />
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </DataTemplate>
+                                                </ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </Border>
+                                        <Border Grid.Column="2" Style="{StaticResource App.Keycap}" Padding="5,1" Margin="0,0,8,0" VerticalAlignment="Center"
+                                                Visibility="{Binding HasShortcut, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding Shortcut}" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10" FontWeight="SemiBold" Foreground="{DynamicResource App.TextSecondary}" />
+                                        </Border>
+                                        <TextBlock Grid.Column="3" Text="{Binding GroupDisplay}" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource App.Text.Micro}">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsRecent}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <TextBlock Text="{Binding CommandPalette.EmptyText}"
+                                   Style="{StaticResource App.Text.Secondary}"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   Margin="24,30"
+                                   TextAlignment="Center"
+                                   TextWrapping="Wrap"
+                                   Visibility="{Binding CommandPalette.HasNoItems, Converter={StaticResource BoolToVis}}" />
+                    </Grid>
+
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource App.Divider}" BorderThickness="0,1,0,0" Padding="12,6">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="↑↓" Style="{StaticResource App.Text.Mono}" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Navigate" Style="{StaticResource App.Text.Caption}" FontSize="11" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                <TextBlock Text="↵" Style="{StaticResource App.Text.Mono}" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Run" Style="{StaticResource App.Text.Caption}" FontSize="11" Margin="0,0,12,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Esc" Style="{StaticResource App.Text.Mono}" FontSize="10" Margin="0,0,4,0" VerticalAlignment="Center" />
+                                <TextBlock Text="Close" Style="{StaticResource App.Text.Caption}" FontSize="11" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================ Shortcut cheat-sheet overlay ============================ -->
+        <Grid Grid.Row="0" Grid.RowSpan="4" Visibility="{Binding IsShortcutOverlayOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="{DynamicResource App.Scrim}" MouseLeftButtonDown="ShortcutScrim_MouseLeftButtonDown" />
+            <Border Style="{StaticResource App.FloatingPanel}"
+                    MaxWidth="880"
+                    MaxHeight="620"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch"
+                    Margin="24"
+                    KeyboardNavigation.TabNavigation="Cycle"
+                    KeyboardNavigation.DirectionalNavigation="Contained"
+                    AutomationProperties.Name="Keyboard shortcuts">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Header -->
+                    <Grid Grid.Row="0" Margin="18,14,12,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock Text="Keyboard shortcuts" Style="{StaticResource App.Text.Title}" FontSize="18" />
+                            <TextBlock Text="Hotkeys follow the active tab." Style="{StaticResource App.Text.Caption}" FontSize="11.5" Margin="0,3,0,0" />
+                        </StackPanel>
+                        <Button x:Name="ShortcutCloseButton"
+                                Grid.Column="1"
+                                Style="{StaticResource App.Button.Secondary}"
+                                Height="28"
+                                Padding="8,0"
+                                VerticalAlignment="Top"
+                                Command="{Binding CloseShortcutOverlayCommand}"
+                                AutomationProperties.Name="Close keyboard shortcuts"
+                                ToolTip="Close (Esc)">
+                            <StackPanel Orientation="Horizontal">
+                                <ui:SymbolIcon Symbol="Dismiss16" FontSize="11" VerticalAlignment="Center" />
+                                <TextBlock Text="Esc" FontFamily="{StaticResource App.FontFamily.Mono}" FontSize="10.5" FontWeight="SemiBold" Margin="5,0,0,0" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+
+                    <Border Grid.Row="1" Style="{StaticResource App.DividerLine}" />
+
+                    <ScrollViewer Grid.Row="2" Style="{StaticResource App.ScrollViewer}" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <Grid Margin="16,12,16,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="12" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Left column -->
+                            <StackPanel Grid.Column="0">
+                                <Border Style="{StaticResource Shell.ShortcutSection}">
+                                    <StackPanel>
+                                        <TextBlock Text="PRIMARY ACTION · FOLLOWS ACTIVE TAB" Style="{StaticResource App.Text.Micro}" />
+
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="{Binding PrimaryHotkeyText}" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Auto Clicker tab — start / stop clicking" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Hold mode: clicks while held." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="{Binding PrimaryHotkeyText}" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Macro tab — play / stop the selected macro" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Hold to run: repeats while held; releasing finishes the pass." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}" />
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Settings tab — inactive" Style="{StaticResource Shell.ShortcutDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Shell.ShortcutSection}">
+                                    <StackPanel>
+                                        <TextBlock Text="RECORDING &amp; GLOBAL CONTROLS" Style="{StaticResource App.Text.Micro}" />
+
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="{Binding RecordHotkeyText}" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Record — start, cancel pre-roll, or stop" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Any tab; leading idle time is trimmed." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="{Binding StopMacroHotkeyText}" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Stop macro — playback, hold-to-run, or hold-key" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Releases held inputs immediately." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="{Binding PauseResumeHotkeyText}" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Pause / Resume — active clicker or recorded macro" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Finishes current press, releases input, freezes timing." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="{Binding ProfileSwitchHotkeyText}" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Next profile — cycle profiles (app-wide)" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Stops active automation first." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="{Binding CaptureHotkeyText}" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Capture point — set fixed click point" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Auto Clicker tab." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="{Binding EmergencyHotkeyText}" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Emergency stop — halt all output" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Releases every held input." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+
+                            <!-- Right column -->
+                            <StackPanel Grid.Column="2">
+                                <Border Style="{StaticResource Shell.ShortcutSection}">
+                                    <StackPanel>
+                                        <TextBlock Text="IN-APP" Style="{StaticResource App.Text.Micro}" />
+
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+1" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+2" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+3" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Switch tabs: Auto Clicker / Macro / Settings" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Stops any running tool; disabled while recording." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+K" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+Shift+P" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Open the command palette" Style="{StaticResource Shell.ShortcutDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="↑" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="↓" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Enter" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Palette: move selection and run the highlighted command" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="PgUp/PgDn/Home/End also move." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="?" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="F1" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Open this keyboard shortcut sheet" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Not while typing in a field." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Esc" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Close overlays, dialogs, and captures" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="Also clears action selection." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource Shell.ShortcutSection}">
+                                    <StackPanel>
+                                        <TextBlock Text="TIMELINE EDITOR · MACRO TAB" Style="{StaticResource App.Text.Micro}" />
+
+                                        <Grid Margin="0,8,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+Z" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Undo" Style="{StaticResource Shell.ShortcutDesc}" />
+                                                <TextBlock Text="While recording, undoes the last captured action." Style="{StaticResource Shell.ShortcutHint}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+Y" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+Shift+Z" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Redo" Style="{StaticResource Shell.ShortcutDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+C" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+V" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Copy / paste selected actions" Style="{StaticResource Shell.ShortcutDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Ctrl+D" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Duplicate selected action(s)" Style="{StaticResource Shell.ShortcutDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Alt+↑" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Alt+↓" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Move selected action(s) up / down" Style="{StaticResource Shell.ShortcutDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Delete" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Remove selected action(s)" Style="{StaticResource Shell.ShortcutDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <Grid Margin="0,7,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="112" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <WrapPanel Grid.Column="0" Style="{StaticResource Shell.ShortcutRowKeys}">
+                                                <Border Style="{StaticResource Shell.ShortcutKey}">
+                                                    <TextBlock Text="Esc" Style="{StaticResource Shell.ShortcutKeyText}" />
+                                                </Border>
+                                            </WrapPanel>
+                                            <StackPanel Grid.Column="1">
+                                                <TextBlock Text="Clear action multi-selection" Style="{StaticResource Shell.ShortcutDesc}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+
+                    <Border Grid.Row="3" BorderBrush="{DynamicResource App.Divider}" BorderThickness="0,1,0,0" Padding="18,9,18,10">
+                        <TextBlock Style="{StaticResource App.Text.Caption}" FontSize="11" TextWrapping="Wrap"
+                                   Text="Per-macro triggers work from any tab; they can't reuse a global or primary hotkey." />
+                    </Border>
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- ============================ Dialog overlay ============================ -->
+        <Grid Grid.Row="0" Grid.RowSpan="4" Visibility="{Binding IsDialogOpen, Converter={StaticResource BoolToVis}}">
+            <Border Background="{DynamicResource App.Scrim}" MouseLeftButtonDown="DialogScrim_MouseLeftButtonDown" />
+            <Border Style="{StaticResource App.DialogCard}" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="24" KeyboardNavigation.TabNavigation="Cycle" KeyboardNavigation.DirectionalNavigation="Contained">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <Border Style="{StaticResource App.DialogIconBadge}" Tag="{Binding DialogTone}" VerticalAlignment="Top">
+                            <ui:SymbolIcon Symbol="{Binding DialogSymbol}" FontSize="20">
+                                <ui:SymbolIcon.Style>
+                                    <Style TargetType="ui:SymbolIcon">
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentTextFillColorPrimaryBrush}" />
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding DialogTone}" Value="Warning">
+                                                <Setter Property="Foreground" Value="{DynamicResource App.Warning}" />
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding DialogTone}" Value="Danger">
+                                                <Setter Property="Foreground" Value="{DynamicResource App.Danger}" />
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </ui:SymbolIcon.Style>
+                            </ui:SymbolIcon>
+                        </Border>
+                        <TextBlock Text="{Binding DialogTitle}" Style="{StaticResource App.Text.Title}" FontSize="17" Margin="12,0,0,0" VerticalAlignment="Center" MaxWidth="330" />
+                    </StackPanel>
+
+                    <TextBlock Text="{Binding DialogMessage}"
+                               Style="{StaticResource App.Text.Secondary}"
+                               FontSize="13"
+                               TextWrapping="Wrap"
+                               LineHeight="20"
+                               Margin="0,14,0,0" />
+
+                    <StackPanel Margin="0,12,0,0" Visibility="{Binding DialogHasInput, Converter={StaticResource BoolToVis}}">
+                        <TextBox x:Name="DialogInputBox"
+                                 Text="{Binding DialogInputText, UpdateSourceTrigger=PropertyChanged}"
+                                 controls:Field.HasError="{Binding DialogInputError, Converter={StaticResource NotNullToBool}}"
+                                 MaxLength="80"
+                                 AutomationProperties.Name="Profile name">
+                            <TextBox.InputBindings>
+                                <KeyBinding Key="Enter" Command="{Binding DialogPrimaryCommand}" />
+                            </TextBox.InputBindings>
+                        </TextBox>
+                        <TextBlock Text="{Binding DialogInputError}"
+                                   Style="{StaticResource App.Text.Error}"
+                                   Margin="2,6,0,0"
+                                   Visibility="{Binding DialogInputError, Converter={StaticResource NullToVis}}" />
+                    </StackPanel>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
+                        <Button Style="{StaticResource App.Button.Secondary}"
+                                MinWidth="88"
+                                Margin="0,0,8,0"
+                                Content="{Binding DialogSecondaryText}"
+                                Command="{Binding DialogSecondaryCommand}"
+                                Visibility="{Binding ShowDialogCancel, Converter={StaticResource BoolToVis}}" />
+                        <Button x:Name="DialogPrimaryButton"
+                                Style="{StaticResource App.Button.DialogPrimary}"
+                                Content="{Binding DialogPrimaryText}"
+                                Command="{Binding DialogPrimaryCommand}" />
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</ui:FluentWindow>

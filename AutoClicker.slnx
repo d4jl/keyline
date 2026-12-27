@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/AutoClicker.App/AutoClicker.App.csproj" />
+    <Project Path="src/AutoClicker.Core/AutoClicker.Core.csproj" />
+    <Project Path="src/AutoClicker.Input/AutoClicker.Input.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/AutoClicker.App.Tests/AutoClicker.App.Tests.csproj" />
+    <Project Path="tests/AutoClicker.Input.Tests/AutoClicker.Input.Tests.csproj" />
+    <Project Path="tests/AutoClicker.Tests/AutoClicker.Tests.csproj" />
+  </Folder>
+</Solution>

@@ -1,0 +1,215 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Solarized Light theme tokens. Every App.* key matches Light.xaml/Dark.xaml; the WPF-UI accent and control keys below override the default palette for this coding theme. -->
+
+    <!-- Shell & surfaces -->
+    <SolidColorBrush x:Key="App.ShellBackground" Color="#E8EEE8D5" />
+    <SolidColorBrush x:Key="App.Canvas" Color="#F4EEDC" />
+    <SolidColorBrush x:Key="App.PaneFill" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="App.Surface" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="App.SurfaceAlt" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="App.PanelInset" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="App.CodeFill" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="App.ChromeBackground" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="App.SurfaceHover" Color="#F2ECDA" />
+    <SolidColorBrush x:Key="App.SurfacePressed" Color="#E9E2CC" />
+    <SolidColorBrush x:Key="App.SurfaceSelected" Color="#E3EEF8" />
+    <SolidColorBrush x:Key="App.SurfaceSelectedBorder" Color="#268BD2" />
+    <SolidColorBrush x:Key="App.HeaderBackground" Color="#00FFFFFF" />
+    <SolidColorBrush x:Key="App.StatusBarBackground" Color="#F5EEE8D5" />
+    <!-- Inputs -->
+    <SolidColorBrush x:Key="App.FieldBackground" Color="#FFFDF6" />
+    <SolidColorBrush x:Key="App.FieldBackgroundHover" Color="#FFFEFB" />
+    <SolidColorBrush x:Key="App.FieldBackgroundFocus" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.FieldBackgroundDisabled" Color="#F0EAD8" />
+    <SolidColorBrush x:Key="App.FieldBorder" Color="#BDB49A" />
+    <SolidColorBrush x:Key="App.FieldBorderHover" Color="#98998A" />
+    <!-- Lines -->
+    <SolidColorBrush x:Key="App.Border" Color="#DDD6C1" />
+    <SolidColorBrush x:Key="App.BorderStrong" Color="#C0B89E" />
+    <SolidColorBrush x:Key="App.Divider" Color="#E6DFCB" />
+    <!-- Text -->
+    <SolidColorBrush x:Key="App.TextPrimary" Color="#465D64" />
+    <SolidColorBrush x:Key="App.TextSecondary" Color="#50676E" />
+    <SolidColorBrush x:Key="App.TextTertiary" Color="#66797D" />
+    <SolidColorBrush x:Key="App.TextDisabled" Color="#9AA096" />
+    <SolidColorBrush x:Key="App.TextOnAccent" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.TextOnDanger" Color="#FFFFFF" />
+    <!-- Segmented controls -->
+    <SolidColorBrush x:Key="App.SegmentTrack" Color="#E8E1CC" />
+    <SolidColorBrush x:Key="App.SegmentSelected" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="App.SegmentSelectedBorder" Color="#CFC7AF" />
+    <!-- Chips / badges -->
+    <SolidColorBrush x:Key="App.ChipBackground" Color="#F1EAD6" />
+    <SolidColorBrush x:Key="App.ChipBorder" Color="#D8D0B8" />
+    <SolidColorBrush x:Key="App.BadgeNeutralBackground" Color="#ECE5D1" />
+    <SolidColorBrush x:Key="App.BadgeNeutralForeground" Color="#4C636A" />
+    <SolidColorBrush x:Key="App.BadgeAccentBackground" Color="#DCEAF5" />
+    <SolidColorBrush x:Key="App.BadgeAccentForeground" Color="#175F92" />
+    <!-- Semantic: idle -->
+    <SolidColorBrush x:Key="App.Idle" Color="#55686E" />
+    <SolidColorBrush x:Key="App.IdleBg" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="App.IdleBorder" Color="#D3CBB3" />
+    <!-- Semantic: running / success -->
+    <SolidColorBrush x:Key="App.Running" Color="#4F6E16" />
+    <SolidColorBrush x:Key="App.RunningBg" Color="#E8EFD8" />
+    <SolidColorBrush x:Key="App.RunningBorder" Color="#B9CC93" />
+    <!-- Semantic: countdown / warning -->
+    <SolidColorBrush x:Key="App.Warning" Color="#A9480F" />
+    <SolidColorBrush x:Key="App.WarningBg" Color="#F8EACF" />
+    <SolidColorBrush x:Key="App.WarningBorder" Color="#E6C98E" />
+    <!-- Semantic: danger / error / recording -->
+    <SolidColorBrush x:Key="App.Danger" Color="#BC2820" />
+    <SolidColorBrush x:Key="App.DangerBg" Color="#FBE7E0" />
+    <SolidColorBrush x:Key="App.DangerBorder" Color="#EBB4A6" />
+    <SolidColorBrush x:Key="App.DangerFill" Color="#C23023" />
+    <SolidColorBrush x:Key="App.DangerFillHover" Color="#CC3829" />
+    <SolidColorBrush x:Key="App.DangerFillPressed" Color="#A7281C" />
+    <SolidColorBrush x:Key="App.DangerFillDisabled" Color="#D9B3AC" />
+    <SolidColorBrush x:Key="App.DangerGhostHover" Color="#F6DFD9" />
+    <SolidColorBrush x:Key="App.DangerGhostPressed" Color="#EFCFC7" />
+    <!-- Semantic: info -->
+    <SolidColorBrush x:Key="App.Info" Color="#1A6AA2" />
+    <SolidColorBrush x:Key="App.InfoBg" Color="#E3EFF8" />
+    <SolidColorBrush x:Key="App.InfoBorder" Color="#B5D2E8" />
+    <!-- Misc -->
+    <SolidColorBrush x:Key="App.OnAccentChipBackground" Color="#26000000" />
+    <SolidColorBrush x:Key="App.OnAccentChipForeground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.Scrim" Color="#661C1C22" />
+    <SolidColorBrush x:Key="App.ProgressTrack" Color="#E5DEC9" />
+    <SolidColorBrush x:Key="App.FocusRing" Color="#1F2D33" />
+    <SolidColorBrush x:Key="App.ToggleTrackOff" Color="#CFC7B0" />
+    <SolidColorBrush x:Key="App.ToastBackground" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="App.TooltipBackground" Color="#F5EFDC" />
+    <SolidColorBrush x:Key="App.IconTileBackground" Color="#EFE8D5" />
+    <SolidColorBrush x:Key="App.Shadow" Color="#33101018" />
+
+    <!-- WPF-UI accent palette for Solarized Light -->
+    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#1A6EAF" />
+    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#165F97" />
+    <SolidColorBrush x:Key="AccentFillColorDisabledBrush" Color="#A9C2D4" />
+    <SolidColorBrush x:Key="AccentFillColorSelectedTextBackgroundBrush" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="AccentTextFillColorPrimaryBrush" Color="#1A6AA2" />
+    <SolidColorBrush x:Key="AccentTextFillColorSecondaryBrush" Color="#155C8E" />
+    <SolidColorBrush x:Key="AccentTextFillColorTertiaryBrush" Color="#268BD2" />
+    <SolidColorBrush x:Key="AccentTextFillColorDisabledBrush" Color="#8FA6B5" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorSecondaryBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorDisabledBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="TextOnAccentFillColorSelectedTextBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonBackground" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPointerOver" Color="#1A6EAF" />
+    <SolidColorBrush x:Key="AccentButtonBackgroundPressed" Color="#165F97" />
+    <SolidColorBrush x:Key="AccentButtonForeground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPointerOver" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonForegroundPressed" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentButtonBorderBrushPressed" Color="#165F97" />
+    <SolidColorBrush x:Key="SystemFillColorAttentionBrush" Color="#1A6AA2" />
+    <SolidColorBrush x:Key="SystemAccentColorBrush" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="SystemAccentColorPrimaryBrush" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="SystemAccentColorSecondaryBrush" Color="#1A6EAF" />
+    <SolidColorBrush x:Key="SystemAccentColorTertiaryBrush" Color="#165F97" />
+    <SolidColorBrush x:Key="ControlStrokeColorOnAccentDefaultBrush" Color="#33FFFFFF" />
+    <SolidColorBrush x:Key="ControlStrokeColorOnAccentSecondaryBrush" Color="#26FFFFFF" />
+    <SolidColorBrush x:Key="ControlStrokeColorOnAccentTertiaryBrush" Color="#14FFFFFF" />
+
+    <Color x:Key="AccentFillColorDefault">#1F7ABE</Color>
+    <Color x:Key="AccentFillColorSecondary">#1A6EAF</Color>
+    <Color x:Key="AccentFillColorTertiary">#165F97</Color>
+    <Color x:Key="AccentFillColorDisabled">#A9C2D4</Color>
+    <Color x:Key="AccentTextFillColorPrimary">#1A6AA2</Color>
+    <Color x:Key="AccentTextFillColorSecondary">#155C8E</Color>
+    <Color x:Key="AccentTextFillColorTertiary">#268BD2</Color>
+    <Color x:Key="AccentTextFillColorDisabled">#8FA6B5</Color>
+    <Color x:Key="TextOnAccentFillColorPrimary">#FFFFFF</Color>
+    <Color x:Key="TextOnAccentFillColorSecondary">#FFFFFF</Color>
+    <Color x:Key="TextOnAccentFillColorDisabled">#FFFFFF</Color>
+    <Color x:Key="TextOnAccentFillColorSelectedText">#FFFFFF</Color>
+    <Color x:Key="SystemAccentColor">#1F7ABE</Color>
+    <Color x:Key="SystemAccentColorPrimary">#1F7ABE</Color>
+    <Color x:Key="SystemAccentColorSecondary">#1A6EAF</Color>
+    <Color x:Key="SystemAccentColorTertiary">#165F97</Color>
+
+    <!-- WPF-UI control tokens so built-in controls (ComboBox, ToggleSwitch, menus, tooltips, scrollbars) follow this palette -->
+    <SolidColorBrush x:Key="WindowForeground" Color="#465D64" />
+    <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#465D64" />
+    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#50676E" />
+    <SolidColorBrush x:Key="TextFillColorTertiaryBrush" Color="#66797D" />
+    <SolidColorBrush x:Key="TextFillColorDisabledBrush" Color="#9AA096" />
+    <SolidColorBrush x:Key="ControlFillColorDefaultBrush" Color="#FFFDF6" />
+    <SolidColorBrush x:Key="ControlFillColorSecondaryBrush" Color="#F2ECDA" />
+    <SolidColorBrush x:Key="ControlFillColorTertiaryBrush" Color="#E9E2CC" />
+    <SolidColorBrush x:Key="ControlFillColorDisabledBrush" Color="#F0EAD8" />
+    <SolidColorBrush x:Key="ControlFillColorInputActiveBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ControlStrokeColorDefaultBrush" Color="#DDD6C1" />
+    <SolidColorBrush x:Key="ControlStrokeColorSecondaryBrush" Color="#C0B89E" />
+    <SolidColorBrush x:Key="ControlStrokeColorTertiaryBrush" Color="#E6DFCB" />
+    <SolidColorBrush x:Key="SubtleFillColorSecondaryBrush" Color="#F2ECDA" />
+    <SolidColorBrush x:Key="SubtleFillColorTertiaryBrush" Color="#E9E2CC" />
+    <SolidColorBrush x:Key="CardBackgroundFillColorDefaultBrush" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="CardBackgroundFillColorSecondaryBrush" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="CardStrokeColorDefaultBrush" Color="#DDD6C1" />
+    <SolidColorBrush x:Key="DividerStrokeColorDefaultBrush" Color="#E6DFCB" />
+    <SolidColorBrush x:Key="SolidBackgroundFillColorBaseBrush" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="SolidBackgroundFillColorSecondaryBrush" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="SolidBackgroundFillColorTertiaryBrush" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="SolidBackgroundFillColorQuarternaryBrush" Color="#FFFDF6" />
+    <SolidColorBrush x:Key="LayerFillColorDefaultBrush" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="LayerFillColorAltBrush" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="ComboBoxBackground" Color="#FFFDF6" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundPointerOver" Color="#FFFEFB" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundFocused" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ComboBoxBackgroundDisabled" Color="#F0EAD8" />
+    <SolidColorBrush x:Key="ComboBoxForeground" Color="#465D64" />
+    <SolidColorBrush x:Key="ComboBoxDropDownBackground" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="ComboBoxDropDownBorderBrush" Color="#C0B89E" />
+    <SolidColorBrush x:Key="ComboBoxDropDownGlyphForeground" Color="#50676E" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrushFocused" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="ComboBoxBorderBrushDisabled" Color="#DDD6C1" />
+    <SolidColorBrush x:Key="ComboBoxItemBackgroundSelected" Color="#E3EEF8" />
+    <SolidColorBrush x:Key="ComboBoxItemForeground" Color="#465D64" />
+    <SolidColorBrush x:Key="ComboBoxItemForegroundSelected" Color="#465D64" />
+    <SolidColorBrush x:Key="ComboBoxItemPillFillBrush" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="ContextMenuBackground" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="ContextMenuBorderBrush" Color="#DDD6C1" />
+    <SolidColorBrush x:Key="ContextMenuForeground" Color="#465D64" />
+    <SolidColorBrush x:Key="ToolTipBackground" Color="#F5EFDC" />
+    <SolidColorBrush x:Key="ToolTipBorderBrush" Color="#DDD6C1" />
+    <SolidColorBrush x:Key="ToolTipForeground" Color="#465D64" />
+    <SolidColorBrush x:Key="FlyoutBackground" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="FlyoutBorderBrush" Color="#DDD6C1" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOff" Color="#CFC7B0" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOffPointerOver" Color="#C0B89E" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOffPressed" Color="#C0B89E" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOffDisabled" Color="#F0EAD8" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOff" Color="#C0B89E" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOffPointerOver" Color="#C0B89E" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOffPressed" Color="#C0B89E" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOffDisabled" Color="#DDD6C1" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOff" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPointerOver" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOffPressed" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOffDisabled" Color="#66797D" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOn" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPointerOver" Color="#1A6EAF" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnPressed" Color="#165F97" />
+    <SolidColorBrush x:Key="ToggleSwitchFillOnDisabled" Color="#A9C2D4" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOn" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPointerOver" Color="#1A6EAF" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnPressed" Color="#165F97" />
+    <SolidColorBrush x:Key="ToggleSwitchStrokeOnDisabled" Color="#A9C2D4" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOn" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPointerOver" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnPressed" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchKnobFillOnDisabled" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="ToggleSwitchContentForeground" Color="#465D64" />
+    <SolidColorBrush x:Key="ToggleSwitchContentForegroundDisabled" Color="#9AA096" />
+    <SolidColorBrush x:Key="FocusStrokeColorOuterBrush" Color="#1F2D33" />
+    <SolidColorBrush x:Key="FocusStrokeColorInnerBrush" Color="#FDF6E3" />
+    <SolidColorBrush x:Key="ScrollBarThumbFill" Color="#C0B89E" />
+    <SolidColorBrush x:Key="ScrollBarButtonArrowForeground" Color="#50676E" />
+    <SolidColorBrush x:Key="ScrollBarButtonBackground" Color="#EEE8D5" />
+    <SolidColorBrush x:Key="ProgressBarForeground" Color="#1F7ABE" />
+    <SolidColorBrush x:Key="ProgressBarBackground" Color="#E5DEC9" />
+</ResourceDictionary>

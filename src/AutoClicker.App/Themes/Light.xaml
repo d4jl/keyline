@@ -1,0 +1,96 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Workbench Daylight theme tokens (Light; also used by System when Windows is light). -->
+    <!-- Shell & surfaces -->
+    <SolidColorBrush x:Key="App.ShellBackground" Color="#F2F6F8FA" />
+    <SolidColorBrush x:Key="App.Canvas" Color="#F6F8FA" />
+    <SolidColorBrush x:Key="App.PaneFill" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.Surface" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.SurfaceAlt" Color="#F0F3F6" />
+    <SolidColorBrush x:Key="App.PanelInset" Color="#F0F3F6" />
+    <SolidColorBrush x:Key="App.CodeFill" Color="#F0F3F6" />
+    <SolidColorBrush x:Key="App.ChromeBackground" Color="#EEF2F6" />
+    <SolidColorBrush x:Key="App.SurfaceHover" Color="#E9EEF4" />
+    <SolidColorBrush x:Key="App.SurfacePressed" Color="#DDE5EE" />
+    <SolidColorBrush x:Key="App.SurfaceSelected" Color="#DDEBFA" />
+    <SolidColorBrush x:Key="App.SurfaceSelectedBorder" Color="#8BB8E8" />
+    <SolidColorBrush x:Key="App.HeaderBackground" Color="#00000000" />
+    <SolidColorBrush x:Key="App.StatusBarBackground" Color="#EEF2F6" />
+
+    <!-- Inputs -->
+    <SolidColorBrush x:Key="App.FieldBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.FieldBackgroundHover" Color="#F6F8FA" />
+    <SolidColorBrush x:Key="App.FieldBackgroundFocus" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.FieldBackgroundDisabled" Color="#F1F3F5" />
+    <SolidColorBrush x:Key="App.FieldBorder" Color="#D0D7DE" />
+    <SolidColorBrush x:Key="App.FieldBorderHover" Color="#AFBAC7" />
+
+    <!-- Lines -->
+    <SolidColorBrush x:Key="App.Border" Color="#D0D7DE" />
+    <SolidColorBrush x:Key="App.BorderStrong" Color="#AFBAC7" />
+    <SolidColorBrush x:Key="App.Divider" Color="#E3E8EE" />
+
+    <!-- Text -->
+    <SolidColorBrush x:Key="App.TextPrimary" Color="#1F2328" />
+    <SolidColorBrush x:Key="App.TextSecondary" Color="#57606A" />
+    <SolidColorBrush x:Key="App.TextTertiary" Color="#6B7480" />
+    <SolidColorBrush x:Key="App.TextDisabled" Color="#9BA4AF" />
+    <SolidColorBrush x:Key="App.TextOnAccent" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.TextOnDanger" Color="#FFFFFF" />
+
+    <!-- Segmented controls -->
+    <SolidColorBrush x:Key="App.SegmentTrack" Color="#F0F3F6" />
+    <SolidColorBrush x:Key="App.SegmentSelected" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.SegmentSelectedBorder" Color="#D0D7DE" />
+
+    <!-- Chips / badges -->
+    <SolidColorBrush x:Key="App.ChipBackground" Color="#F0F3F6" />
+    <SolidColorBrush x:Key="App.ChipBorder" Color="#D0D7DE" />
+    <SolidColorBrush x:Key="App.BadgeNeutralBackground" Color="#F0F3F6" />
+    <SolidColorBrush x:Key="App.BadgeNeutralForeground" Color="#57606A" />
+    <SolidColorBrush x:Key="App.BadgeAccentBackground" Color="#DDF4FF" />
+    <SolidColorBrush x:Key="App.BadgeAccentForeground" Color="#0969DA" />
+
+    <!-- Semantic: idle -->
+    <SolidColorBrush x:Key="App.Idle" Color="#57606A" />
+    <SolidColorBrush x:Key="App.IdleBg" Color="#EEF2F6" />
+    <SolidColorBrush x:Key="App.IdleBorder" Color="#D0D7DE" />
+
+    <!-- Semantic: running / success -->
+    <SolidColorBrush x:Key="App.Running" Color="#15702F" />
+    <SolidColorBrush x:Key="App.RunningBg" Color="#DAFBE1" />
+    <SolidColorBrush x:Key="App.RunningBorder" Color="#A7E3B5" />
+
+    <!-- Semantic: countdown / warning -->
+    <SolidColorBrush x:Key="App.Warning" Color="#9A6700" />
+    <SolidColorBrush x:Key="App.WarningBg" Color="#FFF8C5" />
+    <SolidColorBrush x:Key="App.WarningBorder" Color="#EAC54F" />
+
+    <!-- Semantic: danger / error / recording -->
+    <SolidColorBrush x:Key="App.Danger" Color="#CF222E" />
+    <SolidColorBrush x:Key="App.DangerBg" Color="#FFEBE9" />
+    <SolidColorBrush x:Key="App.DangerBorder" Color="#F5B5AE" />
+    <SolidColorBrush x:Key="App.DangerFill" Color="#CF222E" />
+    <SolidColorBrush x:Key="App.DangerFillHover" Color="#A40E26" />
+    <SolidColorBrush x:Key="App.DangerFillPressed" Color="#82071E" />
+    <SolidColorBrush x:Key="App.DangerFillDisabled" Color="#E3B8B9" />
+    <SolidColorBrush x:Key="App.DangerGhostHover" Color="#FBEAE9" />
+    <SolidColorBrush x:Key="App.DangerGhostPressed" Color="#F6DAD8" />
+
+    <!-- Semantic: info -->
+    <SolidColorBrush x:Key="App.Info" Color="#075FC0" />
+    <SolidColorBrush x:Key="App.InfoBg" Color="#DDF4FF" />
+    <SolidColorBrush x:Key="App.InfoBorder" Color="#A5D6FF" />
+
+    <!-- Misc -->
+    <SolidColorBrush x:Key="App.OnAccentChipBackground" Color="#26000000" />
+    <SolidColorBrush x:Key="App.OnAccentChipForeground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.Scrim" Color="#661C2128" />
+    <SolidColorBrush x:Key="App.ProgressTrack" Color="#E3E8EE" />
+    <SolidColorBrush x:Key="App.FocusRing" Color="#0969DA" />
+    <SolidColorBrush x:Key="App.ToggleTrackOff" Color="#AFBAC7" />
+    <SolidColorBrush x:Key="App.ToastBackground" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="App.TooltipBackground" Color="#F0F3F6" />
+    <SolidColorBrush x:Key="App.IconTileBackground" Color="#F0F3F6" />
+    <SolidColorBrush x:Key="App.Shadow" Color="#26101018" />
+</ResourceDictionary>

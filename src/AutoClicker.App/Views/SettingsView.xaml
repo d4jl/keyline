@@ -1,0 +1,435 @@
+<UserControl x:Class="AutoClicker.App.Views.SettingsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="clr-namespace:AutoClicker.App.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             AutomationProperties.Name="Settings">
+    <UserControl.Resources>
+        <!-- Theme dropdown item / closed-state template: 4-swatch strip + name + badge + selected check -->
+        <DataTemplate x:Key="ThemeItemTemplate">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Swatch1}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1" />
+                    <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Swatch2}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1" Margin="3,0,0,0" />
+                    <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Swatch3}" Margin="3,0,0,0" />
+                    <Border Width="12" Height="12" CornerRadius="3" Background="{Binding Swatch4}" Margin="3,0,0,0" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource App.Text.Subtitle}" FontWeight="SemiBold" Margin="10,0,8,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                <Border Grid.Column="2" Style="{StaticResource App.Badge}" VerticalAlignment="Center" Padding="6,2">
+                    <TextBlock Text="{Binding Badge}" Style="{StaticResource App.Text.Badge}" />
+                </Border>
+                <ui:SymbolIcon Grid.Column="3" Symbol="Checkmark16" FontSize="13" Foreground="{DynamicResource AccentTextFillColorPrimaryBrush}" Margin="7,0,0,0" VerticalAlignment="Center"
+                               Visibility="{Binding IsSelected, Converter={StaticResource BoolToVis}}" />
+            </Grid>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid x:Name="SettingsRoot" SizeChanged="SettingsRoot_SizeChanged">
+        <ScrollViewer Style="{StaticResource App.ScrollViewer}">
+            <StackPanel Margin="24,18,24,28">
+                <TextBlock Text="Settings" Style="{StaticResource App.Text.PageTitle}" Margin="0,0,0,16" />
+
+                <Grid x:Name="PaneGrid">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- ============================ Appearance ============================ -->
+                    <Border x:Name="AppearancePane" Grid.Row="0" Grid.Column="0" Grid.ColumnSpan="5" Style="{StaticResource App.Pane}">
+                        <StackPanel>
+                            <Border Padding="14,10">
+                                <TextBlock Text="APPEARANCE" Style="{StaticResource App.Text.Micro}" />
+                            </Border>
+                            <Border Style="{StaticResource App.DividerLine}" />
+                            <StackPanel Margin="14,12,14,14">
+                                <TextBlock Text="THEME" Style="{StaticResource App.Text.Micro}" Margin="0,0,0,8" />
+                                <ComboBox x:Name="ThemeCombo"
+                                          Style="{StaticResource App.ComboBox}"
+                                          Height="36"
+                                          ItemsSource="{Binding ThemeOptions}"
+                                          SelectedItem="{Binding SelectedThemeOption, Mode=TwoWay}"
+                                          ItemTemplate="{StaticResource ThemeItemTemplate}"
+                                          AutomationProperties.Name="Theme"
+                                          AutomationProperties.HelpText="Applies live and is saved."
+                                          ToolTip="Choose a theme" />
+
+                                <Border Style="{StaticResource App.Inset}" Margin="0,12,0,0" Padding="10,8">
+                                    <StackPanel>
+                                        <TextBlock Text="PALETTE PREVIEW" Style="{StaticResource App.Text.Micro}" />
+                                        <ItemsControl ItemsSource="{Binding PaletteSwatches}" Margin="0,2,0,0">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1" Columns="5" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,4,8,0">
+                                                        <Border Height="22" CornerRadius="4" Background="{Binding Brush}" BorderBrush="{DynamicResource App.Border}" BorderThickness="1" />
+                                                        <TextBlock Text="{Binding Label}" Style="{StaticResource App.Text.Micro}" FontSize="9.5" Margin="0,5,0,0" TextTrimming="CharacterEllipsis" />
+                                                        <TextBlock Text="{Binding Hex}" Style="{StaticResource App.Text.Mono}" FontSize="10.5" Foreground="{DynamicResource App.TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <StackPanel Margin="0,12,0,0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="ACCENT COLOUR" Style="{StaticResource App.Text.Micro}" VerticalAlignment="Center" />
+                                        <Border Grid.Column="1" Style="{StaticResource App.Badge.Accent}" VerticalAlignment="Center"
+                                                Visibility="{Binding IsAccentCustom, Converter={StaticResource BoolToVis}}">
+                                            <TextBlock Text="{Binding AccentCustomLabel}" Style="{StaticResource App.Text.Badge}" Foreground="{DynamicResource App.BadgeAccentForeground}" />
+                                        </Border>
+                                    </Grid>
+                                    <ItemsControl ItemsSource="{Binding AccentOptions}" Focusable="False" Margin="0,8,0,0">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <WrapPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <RadioButton Style="{StaticResource App.AccentChip}"
+                                                             GroupName="AccentOption"
+                                                             IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                             AutomationProperties.Name="{Binding AutomationName}"
+                                                             ToolTip="{Binding Tooltip}" />
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============================ Global hotkeys ============================ -->
+                    <Border x:Name="HotkeysPane" Grid.Row="0" Grid.Column="6" Grid.ColumnSpan="6" Style="{StaticResource App.Pane}" Margin="12,0,0,0">
+                        <StackPanel>
+                            <Border Padding="14,10">
+                                <TextBlock Text="GLOBAL HOTKEYS" Style="{StaticResource App.Text.Micro}" />
+                            </Border>
+                            <Border Style="{StaticResource App.DividerLine}" />
+                            <StackPanel Margin="14,12,14,14">
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StartStopSlot.Title}" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="{Binding StartStopSlot.Description}" Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <controls:HotkeyCaptureBox Grid.Column="1" Slot="{Binding StartStopSlot}" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding CaptureSlot.Title}" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="{Binding CaptureSlot.Description}" Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <controls:HotkeyCaptureBox Grid.Column="1" Slot="{Binding CaptureSlot}" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding RecordSlot.Title}" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="{Binding RecordSlot.Description}" Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <controls:HotkeyCaptureBox Grid.Column="1" Slot="{Binding RecordSlot}" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding StopMacroSlot.Title}" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="{Binding StopMacroSlot.Description}" Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <controls:HotkeyCaptureBox Grid.Column="1" Slot="{Binding StopMacroSlot}" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding PauseResumeSlot.Title}" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="{Binding PauseResumeSlot.Description}" Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <controls:HotkeyCaptureBox Grid.Column="1" Slot="{Binding PauseResumeSlot}" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding EmergencySlot.Title}" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="{Binding EmergencySlot.Description}" Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <controls:HotkeyCaptureBox Grid.Column="1" Slot="{Binding EmergencySlot}" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="{Binding ProfileSwitchSlot.Title}" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="{Binding ProfileSwitchSlot.Description}" Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <controls:HotkeyCaptureBox Grid.Column="1" Slot="{Binding ProfileSwitchSlot}" VerticalAlignment="Top" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.Callout.Danger}" Margin="0,12,0,0" Visibility="{Binding ResetError, Converter={StaticResource NullToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="Warning20" FontSize="15" Foreground="{DynamicResource App.Danger}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Text="{Binding ResetError}" Style="{StaticResource App.Text.Error}" Foreground="{DynamicResource App.Danger}" Margin="8,0,0,0" />
+                                    </Grid>
+                                </Border>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,14,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Command="{Binding ResetHotkeysCommand}" VerticalAlignment="Top" AutomationProperties.Name="Reset hotkeys to defaults">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="ArrowCounterclockwise20" FontSize="14" VerticalAlignment="Center" />
+                                            <TextBlock Text="Reset to defaults" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <TextBlock Grid.Column="1" Text="{Binding ResetNote}" Style="{StaticResource App.Text.Caption}" Margin="10,1,0,0" VerticalAlignment="Center" />
+                                </Grid>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============================ Application ============================ -->
+                    <Border x:Name="ApplicationPane" Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="5" Style="{StaticResource App.Pane}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <Border Padding="14,10">
+                                <TextBlock Text="APPLICATION" Style="{StaticResource App.Text.Micro}" />
+                            </Border>
+                            <Border Style="{StaticResource App.DividerLine}" />
+                            <StackPanel Margin="14,12,14,14">
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0" VerticalAlignment="Center">
+                                        <TextBlock Text="Show tray icon" Style="{StaticResource App.Text.BodyStrong}" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding UseTrayIcon, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="Show tray icon" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="Minimize to tray when closing" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="{Binding MinimizeToTrayNote}" Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding MinimizeToTrayOnClose, Mode=TwoWay}" IsEnabled="{Binding CanMinimizeToTray}" VerticalAlignment="Center" AutomationProperties.Name="Minimize to tray when closing" />
+                                </Grid>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <Grid Margin="0,12,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                        <TextBlock Text="Show mini HUD" Style="{StaticResource App.Text.BodyStrong}" />
+                                        <TextBlock Text="Always-on-top controller with Stop All." Style="{StaticResource App.Text.Caption}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowMiniHud, Mode=TwoWay}" VerticalAlignment="Center" AutomationProperties.Name="Show mini HUD" />
+                                </Grid>
+
+                                <StackPanel Margin="0,12,0,0" IsEnabled="{Binding ShowMiniHud}">
+                                    <TextBlock Text="MINI HUD CONTENT" Style="{StaticResource App.Text.Micro}" />
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Counter / activity metric" Style="{StaticResource App.Text.Body}" VerticalAlignment="Center" />
+                                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowHudCounter, Mode=TwoWay}" AutomationProperties.Name="Show HUD counter" />
+                                    </Grid>
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Elapsed timer" Style="{StaticResource App.Text.Body}" VerticalAlignment="Center" />
+                                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowHudTimer, Mode=TwoWay}" AutomationProperties.Name="Show HUD elapsed timer" />
+                                    </Grid>
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="CPS graph" Style="{StaticResource App.Text.Body}" VerticalAlignment="Center" />
+                                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowHudGraph, Mode=TwoWay}" AutomationProperties.Name="Show HUD CPS graph" />
+                                    </Grid>
+                                    <Grid Margin="0,6,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Hotkey / tool badge" Style="{StaticResource App.Text.Body}" VerticalAlignment="Center" />
+                                        <ui:ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowHudBadge, Mode=TwoWay}" AutomationProperties.Name="Show HUD tool badge" />
+                                    </Grid>
+                                </StackPanel>
+
+                                <Border Style="{StaticResource App.DividerLine}" Margin="0,12,0,0" />
+
+                                <StackPanel Margin="0,12,0,0">
+                                    <TextBlock Text="RECORDING PRE-ROLL" Style="{StaticResource App.Text.Micro}" />
+                                    <Border Style="{StaticResource App.SegmentContainer}" HorizontalAlignment="Left" Margin="0,8,0,0">
+                                        <ItemsControl ItemsSource="{Binding PreRollOptions}" Focusable="False">
+                                            <ItemsControl.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1" />
+                                                </ItemsPanelTemplate>
+                                            </ItemsControl.ItemsPanel>
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <RadioButton Style="{StaticResource App.Segment}"
+                                                                 GroupName="RecordingPreRoll"
+                                                                 MinWidth="52"
+                                                                 Padding="10,4"
+                                                                 IsChecked="{Binding IsSelected, Mode=TwoWay}"
+                                                                 Content="{Binding Label}"
+                                                                 AutomationProperties.Name="{Binding AutomationName}"
+                                                                 ToolTip="{Binding Tooltip}" />
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- ============================ Data ============================ -->
+                    <Border x:Name="DataPane" Grid.Row="1" Grid.Column="6" Grid.ColumnSpan="6" Style="{StaticResource App.Pane}" Margin="12,16,0,0">
+                        <StackPanel>
+                            <Border Padding="14,10">
+                                <StackPanel>
+                                    <TextBlock Text="DATA" Style="{StaticResource App.Text.Micro}" />
+                                    <TextBlock Text="Stored locally, encrypted with Windows DPAPI." Style="{StaticResource App.Text.Caption}" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource App.DividerLine}" />
+                            <StackPanel Margin="14,12,14,14">
+                                <TextBox Style="{StaticResource App.TextBox.ReadOnly}"
+                                         Text="{Binding DataDirectory, Mode=OneWay}"
+                                         FontFamily="{StaticResource App.FontFamily.Mono}"
+                                         FontSize="11.5"
+                                         Height="34"
+                                         AutomationProperties.Name="Data folder path" />
+
+                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                                    <Button Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Command="{Binding CopyPathCommand}" IsEnabled="{Binding CanUseDataFolder}" AutomationProperties.Name="Copy data folder path">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="Copy20" FontSize="14" VerticalAlignment="Center" />
+                                            <TextBlock Text="Copy path" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Style="{StaticResource App.Button.Secondary}" Height="30" FontSize="12" Margin="8,0,0,0" Command="{Binding OpenFolderCommand}" IsEnabled="{Binding CanUseDataFolder}" AutomationProperties.Name="Open data folder in File Explorer">
+                                        <StackPanel Orientation="Horizontal">
+                                            <ui:SymbolIcon Symbol="FolderOpen20" FontSize="14" VerticalAlignment="Center" />
+                                            <TextBlock Text="Open folder" Margin="6,0,0,0" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Button>
+                                </StackPanel>
+
+                                <Border Style="{StaticResource App.Callout.Warning}" Margin="0,12,0,0" Visibility="{Binding DataNote, Converter={StaticResource NullToVis}}">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <ui:SymbolIcon Symbol="Warning20" FontSize="15" Foreground="{DynamicResource App.Warning}" VerticalAlignment="Top" />
+                                        <TextBlock Grid.Column="1" Text="{Binding DataNote}" Style="{StaticResource App.Text.Warning}" Margin="8,0,0,0" />
+                                    </Grid>
+                                </Border>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>
