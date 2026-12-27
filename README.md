@@ -59,10 +59,14 @@ Requirements:
 ### Build from source
 
 ```powershell
-./scripts/build.ps1      # build Release solution + run all tests
-./scripts/run.ps1        # run the app from source
-./scripts/publish.ps1    # self-contained single-file build into artifacts/publish
+./scripts/build.ps1            # build Release solution + run all tests
+./scripts/run.ps1              # run the app from source
+./scripts/publish.ps1          # self-contained single-file build into artifacts/publish
+./scripts/set-version.ps1 1.0.1
+./scripts/package-release.ps1  # zip + SHA-256 into artifacts/release
 ```
+
+Maintainers: see [docs/RELEASING.md](docs/RELEASING.md) for the manual release checklist and signing steps.
 
 The scripts prefer a local SDK at `%USERPROFILE%\.dotnet\dotnet.exe` and otherwise fall back to `dotnet` on `PATH`.
 
@@ -142,7 +146,8 @@ tests/
   AutoClicker.Tests/        Core tests: validation, recording builder, storage, history, bundles, encryption
   AutoClicker.Input.Tests/  Input tests: formatting, hotkeys, clicker, macros, pause, speed (fakes)
   AutoClicker.App.Tests/    UI tests: HUD placement, view-model persistence/commands, XAML resource loading
-scripts/                    build, run, publish, window capture, icon generation
+scripts/                    build, run, publish, version bump, release packaging, icon generation
+docs/RELEASING.md           Manual release checklist and code-signing steps
 docs/WORKBENCH.md           Workbench design system and UI notes
 SCOPE.md                    Product scope
 THIRD-PARTY-NOTICES.md      Third-party libraries and bundled font licenses

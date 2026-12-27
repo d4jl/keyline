@@ -9,8 +9,7 @@
     <AssemblyTitle>Keyline</AssemblyTitle>
     <Product>Keyline</Product>
     <Company>Keyline</Company>
-    <Description>Keyline — precision clicking and macro workbench</Description>
-    <Version>1.0.0</Version>
+    <Description>Keyline - precision clicking and macro workbench</Description>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\app.ico</ApplicationIcon>
   </PropertyGroup>
